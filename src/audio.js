@@ -751,7 +751,7 @@ window.GT_AUDIO = (function() {
       return;
     }
 
-    const textToSpeak = dialogueObj.tts || dialogueObj.text;
+    let textToSpeak = dialogueObj.tts || dialogueObj.text;
     const speakerKey = dialogueObj.speaker || dialogueObj.id.split('_')[0];
     const presets = (window.GT_DIALOGUES && window.GT_DIALOGUES.VOICE_PRESETS) || {};
     const preset = presets[speakerKey] || presets.drunk || { pitch: 1.0, rate: 1.0, lang: 'hi-IN', blipPitch: 440 };
@@ -763,14 +763,34 @@ window.GT_AUDIO = (function() {
         activeUtterance = utter;
         window._gtActiveUtterance = utter; // Prevent Chrome garbage collection bug
 
-        utter.pitch = preset.pitch;
-        utter.rate = preset.rate;
-        utter.lang = preset.lang || 'hi-IN';
-
-        // Prefer Hindi voices when the browser has loaded them.
         const voices = (window.speechSynthesis.getVoices && window.speechSynthesis.getVoices()) || [];
-        const hindiVoice = voices.find(v => v.lang && (v.lang.toLowerCase().includes('hi') || v.lang.toLowerCase().includes('in')));
-        if (hindiVoice) utter.voice = hindiVoice;
+        function bestVoiceFor(localePattern) {
+          return voices
+            .filter(voice => localePattern.test((voice.lang || '').replace(/_/g, '-').toLowerCase()))
+            .sort((a, b) => {
+              const qualityHint = voice => /natural|neural/i.test(voice.name || '') ? 1 : 0;
+              return qualityHint(b) - qualityHint(a);
+            })[0] || null;
+        }
+
+        // Never treat an English (India) voice as a Hindi voice. Use Hinglish text with it.
+        const hindiVoice = bestVoiceFor(/^hi(?:-|$)/);
+        const indianEnglishVoice = bestVoiceFor(/^en-in$/);
+        if (hindiVoice) {
+          utter.voice = hindiVoice;
+          utter.lang = hindiVoice.lang;
+          textToSpeak = dialogueObj.tts || dialogueObj.text;
+        } else if (indianEnglishVoice) {
+          utter.voice = indianEnglishVoice;
+          utter.lang = indianEnglishVoice.lang;
+          textToSpeak = dialogueObj.text || textToSpeak;
+        } else {
+          utter.lang = preset.lang || 'hi-IN';
+        }
+
+        utter.text = textToSpeak;
+        utter.pitch = Math.max(0.9, Math.min(1.1, preset.pitch || 1.0));
+        utter.rate = Math.max(0.9, Math.min(1.05, preset.rate || 1.0));
 
         let finished = false;
         let speechStarted = false;

@@ -9,16 +9,16 @@
  */
 
 window.GT_DIALOGUES = {
-  // Voice personality presets for speech synthesis pitch & rate
+  // Keep character differences subtle so the same system voice sounds conversational.
   VOICE_PRESETS: {
-    girl: { pitch: 1.15, rate: 1.1, lang: 'hi-IN', blipPitch: 480 },
-    friend: { pitch: 1.25, rate: 1.15, lang: 'hi-IN', blipPitch: 540 },
-    drunk: { pitch: 0.75, rate: 0.85, lang: 'hi-IN', blipPitch: 180 },
-    gunda: { pitch: 0.75, rate: 0.85, lang: 'hi-IN', blipPitch: 180 },
-    aunties: { pitch: 1.35, rate: 1.2, lang: 'hi-IN', blipPitch: 600 },
-    uncle: { pitch: 0.85, rate: 0.95, lang: 'hi-IN', blipPitch: 240 },
-    dress: { pitch: 1.25, rate: 1.25, lang: 'hi-IN', blipPitch: 520 },
-    dress_aunty: { pitch: 1.25, rate: 1.25, lang: 'hi-IN', blipPitch: 520 }
+    girl: { pitch: 1.02, rate: 0.98, lang: 'hi-IN', blipPitch: 440 },
+    friend: { pitch: 1.05, rate: 1.0, lang: 'hi-IN', blipPitch: 460 },
+    drunk: { pitch: 0.94, rate: 0.94, lang: 'hi-IN', blipPitch: 380 },
+    gunda: { pitch: 0.94, rate: 0.94, lang: 'hi-IN', blipPitch: 380 },
+    aunties: { pitch: 1.04, rate: 0.98, lang: 'hi-IN', blipPitch: 470 },
+    uncle: { pitch: 0.96, rate: 0.94, lang: 'hi-IN', blipPitch: 400 },
+    dress: { pitch: 1.04, rate: 1.0, lang: 'hi-IN', blipPitch: 460 },
+    dress_aunty: { pitch: 1.04, rate: 1.0, lang: 'hi-IN', blipPitch: 460 }
   },
 
   // 1. THE DRUNK MAN
