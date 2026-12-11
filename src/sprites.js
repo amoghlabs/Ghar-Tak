@@ -555,32 +555,71 @@ window.GT_SPRITES = (function() {
         break;
 
       case 'garbage':
-        // Piled municipal garbage bags & stray cardboard
-        ctx.fillStyle = "#264653";
+        // Tied refuse sacks with a folded piece of cardboard
+        ctx.fillStyle = "rgba(24, 24, 26, 0.36)";
         ctx.beginPath();
-        ctx.arc(-16, -14, 18, 0, Math.PI * 2);
-        ctx.arc(14, -12, 16, 0, Math.PI * 2);
-        ctx.arc(0, -22, 15, 0, Math.PI * 2);
+        ctx.ellipse(0, 1, 34, 7, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Ties on top
-        ctx.fillStyle = "#E76F51";
-        ctx.fillRect(-2, -36, 4, 6);
-        ctx.fillRect(-18, -30, 4, 5);
+        ctx.fillStyle = "#304b4b";
+        ctx.beginPath();
+        ctx.moveTo(-34, -5); ctx.quadraticCurveTo(-40, -16, -29, -28);
+        ctx.lineTo(-19, -34); ctx.lineTo(-12, -29); ctx.lineTo(-7, -9);
+        ctx.quadraticCurveTo(-19, -2, -34, -5); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#263a42";
+        ctx.beginPath();
+        ctx.moveTo(-10, -5); ctx.quadraticCurveTo(-15, -19, -4, -31);
+        ctx.lineTo(4, -36); ctx.lineTo(11, -29); ctx.lineTo(17, -8);
+        ctx.quadraticCurveTo(4, -2, -10, -5); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#3b5551";
+        ctx.beginPath();
+        ctx.moveTo(8, -5); ctx.quadraticCurveTo(6, -17, 18, -27);
+        ctx.lineTo(28, -30); ctx.lineTo(34, -23); ctx.lineTo(36, -7);
+        ctx.quadraticCurveTo(23, -2, 8, -5); ctx.closePath();
+        ctx.fill();
+        // Tied necks, plastic creases, and reflected light
+        ctx.strokeStyle = "#202d31";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-25, -30); ctx.lineTo(-21, -35); ctx.lineTo(-17, -30);
+        ctx.moveTo(0, -32); ctx.lineTo(4, -38); ctx.lineTo(8, -31);
+        ctx.moveTo(23, -28); ctx.lineTo(27, -33); ctx.lineTo(31, -27);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(197, 218, 198, 0.52)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-32, -15); ctx.quadraticCurveTo(-25, -21, -16, -21);
+        ctx.moveTo(-5, -17); ctx.quadraticCurveTo(1, -23, 9, -21);
+        ctx.moveTo(15, -14); ctx.quadraticCurveTo(22, -20, 31, -18);
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(31, -5);
+        ctx.rotate(-0.18);
+        ctx.fillStyle = "#aa8054";
+        ctx.beginPath();
+        ctx.moveTo(-2, 0); ctx.lineTo(6, -12); ctx.lineTo(20, -8);
+        ctx.lineTo(17, 1); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#70523a";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
         break;
 
       case 'bricks':
-        // Low, uneven pile of chipped construction bricks with exposed mortar
+        // Short broken roadside wall, laid in courses with one section missing
         ctx.fillStyle = "rgba(25, 20, 18, 0.35)";
         ctx.beginPath();
         ctx.ellipse(0, 1, 31, 7, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#4b3b32";
-        roundRect(ctx, -27, -11, 54, 13, 2, true, false);
+        roundRect(ctx, -28, -11, 56, 13, 2, true, false);
 
         const bricks = [
-          [-25, -13, 23, 11, "#a8432e"], [0, -14, 25, 12, "#b64c34"],
-          [-17, -25, 24, 11, "#933b2b"], [9, -26, 18, 11, "#bc5738"],
-          [-7, -36, 23, 10, "#a44831"]
+          [-27, -13, 18, 11, "#a8432e"], [-8, -13, 18, 11, "#b64c34"], [11, -13, 16, 11, "#933b2b"],
+          [-26, -24, 24, 11, "#bc5738"], [-1, -24, 21, 11, "#a44831"], [21, -23, 6, 10, "#b64c34"],
+          [-25, -35, 20, 10, "#933b2b"], [1, -35, 18, 10, "#a8432e"]
         ];
         for (const [x, y, w, h, color] of bricks) {
           ctx.fillStyle = "#632c23";
@@ -610,159 +649,424 @@ window.GT_SPRITES = (function() {
 
       // SLIDABLE HIGH OBSTACLES:
       case 'banner':
-        // Hanging overhead festival/sale banner
-        ctx.strokeStyle = "#495057";
-        ctx.lineWidth = 3;
+        // Cloth sale banner tied across the street
+        ctx.strokeStyle = "#4d4b49";
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(-58, -90);
-        ctx.lineTo(58, -90);
+        ctx.moveTo(-58, -92);
+        ctx.quadraticCurveTo(0, -87, 58, -92);
         ctx.stroke();
-        ctx.fillStyle = "#E63946";
-        roundRect(ctx, -52, -88, 104, 34, 4, true, false);
+        ctx.fillStyle = "#9f2f32";
+        ctx.beginPath();
+        ctx.moveTo(-52, -89); ctx.quadraticCurveTo(0, -84, 52, -89);
+        ctx.lineTo(50, -61);
+        for (let i = 0; i < 8; i++) {
+          const x = 50 - i * 13;
+          ctx.quadraticCurveTo(x - 6.5, -53, x - 13, -61);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-52, -89); ctx.quadraticCurveTo(0, -84, 52, -89);
+        ctx.lineTo(50, -61);
+        for (let i = 0; i < 8; i++) {
+          const x = 50 - i * 13;
+          ctx.quadraticCurveTo(x - 6.5, -53, x - 13, -61);
+        }
+        ctx.closePath();
+        ctx.clip();
+        ctx.fillStyle = "#df6250";
+        for (let i = 0; i < 8; i++) ctx.fillRect(-50 + i * 13, -91, 6, 42);
+        ctx.restore();
+        ctx.strokeStyle = "rgba(255, 207, 155, 0.7)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-47, -85); ctx.quadraticCurveTo(0, -81, 47, -85);
+        ctx.stroke();
+        ctx.fillStyle = "#e4cf9e";
+        ctx.beginPath();
+        ctx.arc(-53, -88, 2.5, 0, Math.PI * 2);
+        ctx.arc(53, -88, 2.5, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = "#FFF";
-        ctx.font = "bold 13px system-ui, sans-serif";
+        ctx.font = "bold 12px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("महा SALE 50%", 0, -66);
+        ctx.fillText("महा SALE 50%", 0, -70);
         break;
 
       case 'wires':
-        // Tangled hanging electrical wires
-        ctx.strokeStyle = "#1A1A1D";
-        ctx.lineWidth = 4;
+        // Sagging service cables with wall anchors and ceramic insulators
+        ctx.strokeStyle = "#292a2e";
+        ctx.lineCap = "round";
+        ctx.lineWidth = 4.5;
         ctx.beginPath();
-        ctx.moveTo(-60, -95);
-        ctx.quadraticCurveTo(0, -50, 60, -95);
+        ctx.moveTo(-60, -96); ctx.quadraticCurveTo(-5, -43, 60, -91);
         ctx.stroke();
+        ctx.strokeStyle = "#45464a";
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "#333";
         ctx.beginPath();
-        ctx.moveTo(-50, -88);
-        ctx.quadraticCurveTo(5, -42, 55, -88);
+        ctx.moveTo(-56, -87); ctx.quadraticCurveTo(8, -38, 56, -82);
+        ctx.stroke();
+        ctx.strokeStyle = "#17181b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-60, -96); ctx.quadraticCurveTo(5, -67, 60, -91);
+        ctx.stroke();
+        ctx.lineCap = "butt";
+        ctx.fillStyle = "#ad9b72";
+        roundRect(ctx, -64, -101, 8, 8, 2, true, false);
+        roundRect(ctx, 56, -97, 8, 8, 2, true, false);
+        ctx.strokeStyle = "#7c7157";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-60, -96); ctx.lineTo(-60, -104);
+        ctx.moveTo(60, -91); ctx.lineTo(60, -99);
         ctx.stroke();
         break;
 
       case 'awning':
-        // Shop awning hanging low
-        ctx.fillStyle = "#F4A261";
-        roundRect(ctx, -54, -92, 108, 28, 3, true, false);
-        ctx.fillStyle = "#E76F51";
-        for (let a = 0; a < 6; a++) {
-          ctx.fillRect(-54 + a * 18, -92, 9, 28);
+        // Striped shop canopy with a scalloped cloth edge
+        ctx.strokeStyle = "#554c43";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-55, -95); ctx.lineTo(55, -95);
+        ctx.moveTo(-52, -95); ctx.lineTo(-52, -61);
+        ctx.moveTo(52, -95); ctx.lineTo(52, -61);
+        ctx.stroke();
+        ctx.fillStyle = "#e3aa6a";
+        ctx.beginPath();
+        ctx.moveTo(-52, -94); ctx.lineTo(52, -94);
+        ctx.lineTo(50, -64);
+        for (let i = 0; i < 6; i++) {
+          const x = 50 - i * 17;
+          ctx.quadraticCurveTo(x - 8.5, -57, x - 17, -64);
         }
+        ctx.closePath();
+        ctx.fill();
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-52, -94); ctx.lineTo(52, -94); ctx.lineTo(50, -64);
+        for (let i = 0; i < 6; i++) {
+          const x = 50 - i * 17;
+          ctx.quadraticCurveTo(x - 8.5, -57, x - 17, -64);
+        }
+        ctx.closePath();
+        ctx.clip();
+        ctx.fillStyle = "#c95749";
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          ctx.moveTo(-52 + i * 17, -94);
+          ctx.lineTo(-43 + i * 17, -94);
+          ctx.lineTo(-44 + i * 17, -61);
+          ctx.lineTo(-52 + i * 17, -61);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = "rgba(255, 235, 192, 0.75)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-49, -89); ctx.lineTo(49, -89);
+        ctx.stroke();
         break;
 
       // LANE BLOCKERS:
       case 'cow':
-        // Sacred Indian street cow resting/standing
-        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        // Calm street cow with a broad body, visible legs, and a simple halter
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
         ctx.beginPath();
-        ctx.ellipse(0, 4, 38, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 3, 40, 10, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Body
-        ctx.fillStyle = "#E9ECEF";
-        roundRect(ctx, -32, -38, 58, 38, 14, true, false);
-        // Dark spots
-        ctx.fillStyle = "#495057";
+        // Tail and legs sit behind the body
+        ctx.strokeStyle = "#b7b8b0";
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(-14, -24, 9, 0, Math.PI * 2);
-        ctx.arc(8, -20, 11, 0, Math.PI * 2);
-        ctx.fill();
-        // Cow head
-        ctx.fillStyle = "#E9ECEF";
-        ctx.beginPath();
-        ctx.arc(28, -32, 14, 0, Math.PI * 2);
-        ctx.fill();
-        // Snout
-        ctx.fillStyle = "#F8D7DA";
-        ctx.beginPath();
-        ctx.arc(36, -30, 8, 0, Math.PI * 2);
-        ctx.fill();
-        // Gentle horns
-        ctx.strokeStyle = "#343A40";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(22, -42);
-        ctx.lineTo(20, -52);
-        ctx.moveTo(30, -42);
-        ctx.lineTo(34, -52);
+        ctx.moveTo(-31, -38); ctx.quadraticCurveTo(-42, -34, -39, -21);
         ctx.stroke();
+        ctx.fillStyle = "#5a4737";
+        ctx.beginPath();
+        ctx.ellipse(-39, -20, 3, 5, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#c5c4ba";
+        roundRect(ctx, -24, -23, 7, 23, 3, true, false);
+        roundRect(ctx, -8, -21, 7, 21, 3, true, false);
+        roundRect(ctx, 11, -22, 7, 22, 3, true, false);
+        roundRect(ctx, 23, -24, 7, 24, 3, true, false);
+        ctx.fillStyle = "#5b5147";
+        roundRect(ctx, -25, -3, 8, 4, 1, true, false);
+        roundRect(ctx, -9, -3, 8, 4, 1, true, false);
+        roundRect(ctx, 10, -3, 8, 4, 1, true, false);
+        roundRect(ctx, 22, -3, 8, 4, 1, true, false);
+
+        // Body and shoulders
+        ctx.fillStyle = "#eee9dc";
+        ctx.beginPath();
+        ctx.ellipse(-1, -31, 34, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#d9d6ca";
+        roundRect(ctx, 13, -47, 18, 29, 8, true, false);
+        // Irregular dark coat patches
+        ctx.fillStyle = "#5c5a55";
+        ctx.beginPath();
+        ctx.ellipse(-18, -34, 10, 8, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(2, -24, 8, 6, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head, ears, horns, eyes, and muzzle
+        ctx.fillStyle = "#eee9dc";
+        ctx.beginPath();
+        ctx.ellipse(29, -46, 13, 13, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#c9c1b3";
+        ctx.beginPath();
+        ctx.ellipse(17, -48, 8, 4, -0.45, 0, Math.PI * 2);
+        ctx.ellipse(39, -48, 8, 4, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#a96f68";
+        ctx.beginPath();
+        ctx.ellipse(17, -48, 4, 2, -0.45, 0, Math.PI * 2);
+        ctx.ellipse(39, -48, 4, 2, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#7c6247";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(22, -55); ctx.quadraticCurveTo(17, -63, 15, -60);
+        ctx.moveTo(34, -55); ctx.quadraticCurveTo(39, -63, 42, -59);
+        ctx.stroke();
+        ctx.fillStyle = "#171717";
+        ctx.beginPath();
+        ctx.arc(33, -49, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#e6b3a4";
+        ctx.beginPath();
+        ctx.ellipse(39, -41, 7, 5, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#6b3c3b";
+        ctx.beginPath();
+        ctx.arc(38, -42, 1, 0, Math.PI * 2);
+        ctx.arc(42, -40, 1, 0, Math.PI * 2);
+        ctx.fill();
+        // Red neck cord and a small brass bell
+        ctx.strokeStyle = "#b14a43";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(15, -30); ctx.quadraticCurveTo(22, -24, 30, -29);
+        ctx.stroke();
+        ctx.fillStyle = "#d5a43a";
+        ctx.beginPath();
+        ctx.arc(24, -25, 3, 0, Math.PI * 2);
+        ctx.fill();
         break;
 
       case 'auto':
-        // Iconic Indian Auto-Rickshaw (Yellow & Green)
-        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        // Front view of a yellow-and-green auto-rickshaw
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
         ctx.beginPath();
-        ctx.ellipse(0, 4, 36, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 3, 38, 11, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Green bottom
-        ctx.fillStyle = "#2D6A4F";
-        roundRect(ctx, -30, -32, 60, 32, 6, true, false);
-        // Yellow hood / top
-        ctx.fillStyle = "#FFB703";
-        roundRect(ctx, -28, -65, 56, 35, 10, true, false);
-        // Back windshield
-        ctx.fillStyle = "#1B4332";
-        roundRect(ctx, -20, -58, 40, 20, 4, true, false);
-        // Wheels
-        ctx.fillStyle = "#212529";
-        roundRect(ctx, -32, -8, 10, 12, 2, true, false);
-        roundRect(ctx, 22, -8, 10, 12, 2, true, false);
+        // Rear wheels and body shell
+        ctx.fillStyle = "#202327";
+        ctx.beginPath();
+        ctx.ellipse(-27, -2, 8, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(27, -2, 8, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#3b4144";
+        ctx.beginPath();
+        ctx.arc(-27, -2, 3, 0, Math.PI * 2);
+        ctx.arc(27, -2, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#2d7657";
+        ctx.beginPath();
+        ctx.moveTo(-31, -31); ctx.quadraticCurveTo(-35, -26, -32, -8);
+        ctx.quadraticCurveTo(-30, -2, -22, -1); ctx.lineTo(22, -1);
+        ctx.quadraticCurveTo(31, -3, 32, -10); ctx.lineTo(29, -31);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#1b513e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Yellow canopy, windshield, and side pillars
+        ctx.fillStyle = "#f4b51c";
+        ctx.beginPath();
+        ctx.moveTo(-28, -59); ctx.quadraticCurveTo(-28, -68, -18, -69);
+        ctx.lineTo(18, -69); ctx.quadraticCurveTo(28, -68, 28, -59);
+        ctx.lineTo(24, -34); ctx.lineTo(-24, -34); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#183d3a";
+        ctx.beginPath();
+        ctx.moveTo(-18, -57); ctx.lineTo(18, -57);
+        ctx.lineTo(20, -38); ctx.lineTo(-20, -38); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#ffe08a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-23, -61); ctx.lineTo(-21, -36);
+        ctx.moveTo(23, -61); ctx.lineTo(21, -36);
+        ctx.moveTo(0, -56); ctx.lineTo(0, -39);
+        ctx.stroke();
+        // Headlights, grille, and bumper
+        ctx.fillStyle = "#f9e4a1";
+        ctx.beginPath();
+        ctx.ellipse(-22, -25, 4, 3, 0, 0, Math.PI * 2);
+        ctx.ellipse(22, -25, 4, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#194a3c";
+        roundRect(ctx, -7, -22, 14, 10, 2, true, false);
+        ctx.strokeStyle = "#a9c5b5";
+        ctx.lineWidth = 1;
+        for (let y = -20; y <= -15; y += 3) {
+          ctx.beginPath(); ctx.moveTo(-5, y); ctx.lineTo(5, y); ctx.stroke();
+        }
+        ctx.strokeStyle = "#d4d2c9";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-27, -6); ctx.quadraticCurveTo(0, -2, 27, -6);
+        ctx.stroke();
+        ctx.fillStyle = "#202327";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
         break;
 
       case 'scooter':
-        // Vintage Chetak / Vespa scooter
+        // Side view of a classic step-through scooter
         ctx.fillStyle = "rgba(0,0,0,0.3)";
         ctx.beginPath();
-        ctx.ellipse(0, 4, 28, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 2, 35, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#212529";
+        ctx.beginPath();
+        ctx.arc(-23, -7, 8, 0, Math.PI * 2);
+        ctx.arc(23, -7, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#adb5bd";
+        ctx.beginPath();
+        ctx.arc(-23, -7, 3, 0, Math.PI * 2);
+        ctx.arc(23, -7, 3, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "#52B788"; // Mint green scooter body
-        roundRect(ctx, -18, -42, 36, 42, 10, true, false);
-        // Seat
-        ctx.fillStyle = "#212529";
-        roundRect(ctx, -16, -48, 32, 10, 4, true, false);
-        // Spare wheel on back
-        ctx.fillStyle = "#343A40";
+        // Step-through frame and curved front shield
+        ctx.fillStyle = "#55a988";
         ctx.beginPath();
-        ctx.arc(-18, -26, 8, 0, Math.PI * 2);
+        ctx.moveTo(-25, -18); ctx.quadraticCurveTo(-23, -30, -13, -34);
+        ctx.lineTo(-9, -48); ctx.quadraticCurveTo(-7, -53, 0, -52);
+        ctx.lineTo(12, -49); ctx.quadraticCurveTo(17, -47, 17, -40);
+        ctx.lineTo(15, -18); ctx.quadraticCurveTo(1, -13, -14, -16);
+        ctx.closePath();
         ctx.fill();
-        // Handlebars
-        ctx.strokeStyle = "#CED4DA";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(-18, -55);
-        ctx.lineTo(18, -55);
+        ctx.strokeStyle = "#34775e";
+        ctx.lineWidth = 2;
         ctx.stroke();
+        ctx.fillStyle = "#4a9b7b";
+        roundRect(ctx, -13, -21, 29, 6, 2, true, false);
+        roundRect(ctx, -28, -31, 13, 14, 5, true, false);
+
+        // Seat, handlebar, headlamp, and tail light
+        ctx.fillStyle = "#24272b";
+        roundRect(ctx, -21, -42, 23, 6, 3, true, false);
+        ctx.strokeStyle = "#454b50";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(13, -45); ctx.lineTo(20, -56); ctx.lineTo(27, -56);
+        ctx.moveTo(20, -56); ctx.lineTo(22, -8);
+        ctx.stroke();
+        ctx.fillStyle = "#f8e9aa";
+        ctx.beginPath();
+        ctx.arc(19, -49, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#d8574d";
+        ctx.beginPath();
+        ctx.ellipse(-26, -34, 3, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#d9e4db";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-23, -7, 10, Math.PI, Math.PI * 2);
+        ctx.arc(23, -7, 10, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#f3d37a";
+        ctx.beginPath();
+        ctx.arc(-2, -27, 2, 0, Math.PI * 2);
+        ctx.fill();
         break;
 
       case 'cart':
-        // Indian Thela (Vegetable handcart)
+        // Market vegetable thela with a slatted box, handles, and spoked wheels
         ctx.fillStyle = "rgba(0,0,0,0.35)";
         ctx.beginPath();
-        ctx.ellipse(0, 4, 42, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 3, 46, 9, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Wooden board
-        ctx.fillStyle = "#8D5B4C";
-        roundRect(ctx, -38, -32, 76, 18, 3, true, false);
-        // Spoke wheels
-        ctx.strokeStyle = "#3E2723";
+        // Long push handles and cart frame
+        ctx.strokeStyle = "#66452f";
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(-26, -10, 12, 0, Math.PI * 2);
-        ctx.arc(26, -10, 12, 0, Math.PI * 2);
+        ctx.moveTo(-25, -27); ctx.lineTo(-49, -18);
+        ctx.moveTo(25, -27); ctx.lineTo(49, -18);
         ctx.stroke();
-        // Vegetables mounds (Tomatoes, greens)
-        ctx.fillStyle = "#E63946"; // Tomatoes
+
+        // Wheels with wooden spokes and metal hubs
+        ctx.fillStyle = "#282522";
         ctx.beginPath();
-        ctx.arc(-16, -36, 8, 0, Math.PI * 2);
+        ctx.arc(-25, -9, 10, 0, Math.PI * 2);
+        ctx.arc(25, -9, 10, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#52B788"; // Greens
+        ctx.strokeStyle = "#b58a55";
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(14, -36, 9, 0, Math.PI * 2);
+        ctx.arc(-25, -9, 7, 0, Math.PI * 2);
+        ctx.arc(25, -9, 7, 0, Math.PI * 2);
+        for (const wheelX of [-25, 25]) {
+          for (let spoke = 0; spoke < 8; spoke++) {
+            const angle = spoke * Math.PI / 4;
+            ctx.moveTo(wheelX, -9);
+            ctx.lineTo(wheelX + Math.cos(angle) * 7, -9 + Math.sin(angle) * 7);
+          }
+        }
+        ctx.stroke();
+        ctx.fillStyle = "#d2ad6e";
+        ctx.beginPath();
+        ctx.arc(-25, -9, 2, 0, Math.PI * 2);
+        ctx.arc(25, -9, 2, 0, Math.PI * 2);
         ctx.fill();
+
+        // Wooden slat crate
+        ctx.fillStyle = "#8e5e3d";
+        roundRect(ctx, -36, -34, 72, 22, 3, true, false);
+        ctx.fillStyle = "#5e402d";
+        ctx.fillRect(-33, -28, 66, 2);
+        ctx.fillRect(-33, -20, 66, 2);
+        ctx.strokeStyle = "#c18a56";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-34, -33, 68, 18);
+
+        // Tomatoes, onions, and a leafy bunch piled above the rim
+        ctx.fillStyle = "#cf4540";
+        ctx.beginPath();
+        ctx.arc(-22, -39, 7, 0, Math.PI * 2);
+        ctx.arc(-9, -41, 7, 0, Math.PI * 2);
+        ctx.arc(7, -39, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#8d4e63";
+        ctx.beginPath();
+        ctx.arc(23, -38, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#4c8c55";
+        ctx.beginPath();
+        ctx.moveTo(-2, -38); ctx.quadraticCurveTo(-8, -52, -2, -49);
+        ctx.quadraticCurveTo(1, -54, 3, -45); ctx.quadraticCurveTo(11, -53, 10, -43);
+        ctx.quadraticCurveTo(16, -49, 16, -39); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#a8c56e";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(1, -40); ctx.lineTo(-2, -49);
+        ctx.moveTo(7, -40); ctx.lineTo(10, -48);
+        ctx.stroke();
         break;
     }
 
@@ -1920,12 +2224,12 @@ window.GT_SPRITES = (function() {
         ctx.fill();
 
         // Wagging finger on right hand!
-        const wag = Math.sin(animTime * 14) * 6;
+        const wag = isSilenced ? 0 : Math.sin(animTime * 14) * 6;
         ctx.strokeStyle = "#E0A96D";
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.moveTo(22, -42 + walkBob);
-        ctx.lineTo(28 + wag, -56 + walkBob);
+        ctx.lineTo(isSilenced ? 29 : 28 + wag, (isSilenced ? -40 : -56) + walkBob);
         ctx.stroke();
 
         // Long billowing Dupatta
@@ -1949,7 +2253,7 @@ window.GT_SPRITES = (function() {
         ctx.ellipse(0, -72 + walkBob, 12, 14, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Hairline, eyebrows, narrowed eyes, nose, and stern frown
+        // Hairline and expression
         ctx.fillStyle = "#2B2D42";
         ctx.beginPath();
         ctx.moveTo(-12, -72 + walkBob);
@@ -1961,13 +2265,18 @@ window.GT_SPRITES = (function() {
         ctx.strokeStyle = "#412b2a";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(-7, -73 + walkBob); ctx.lineTo(-2, -71 + walkBob);
-        ctx.moveTo(2, -71 + walkBob); ctx.lineTo(7, -73 + walkBob);
+        if (isSilenced) {
+          ctx.moveTo(-7, -75 + walkBob); ctx.quadraticCurveTo(-4, -79 + walkBob, -1, -75 + walkBob);
+          ctx.moveTo(1, -75 + walkBob); ctx.quadraticCurveTo(4, -79 + walkBob, 7, -75 + walkBob);
+        } else {
+          ctx.moveTo(-7, -73 + walkBob); ctx.lineTo(-2, -71 + walkBob);
+          ctx.moveTo(2, -71 + walkBob); ctx.lineTo(7, -73 + walkBob);
+        }
         ctx.stroke();
         ctx.fillStyle = "#fff1df";
         ctx.beginPath();
-        ctx.ellipse(-4, -69 + walkBob, 2.2, 1.5, 0, 0, Math.PI * 2);
-        ctx.ellipse(4, -69 + walkBob, 2.2, 1.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(-4, -69 + walkBob, 2.2, isSilenced ? 2.2 : 1.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(4, -69 + walkBob, 2.2, isSilenced ? 2.2 : 1.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#30202a";
         ctx.beginPath();
@@ -1978,7 +2287,11 @@ window.GT_SPRITES = (function() {
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(0, -68 + walkBob); ctx.lineTo(-1, -64 + walkBob);
-        ctx.moveTo(-4, -60 + walkBob); ctx.quadraticCurveTo(0, -62 + walkBob, 4, -60 + walkBob);
+        if (isSilenced) {
+          ctx.ellipse(0, -60 + walkBob, 2.5, 3.5, 0, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(-4, -60 + walkBob); ctx.quadraticCurveTo(0, -62 + walkBob, 4, -60 + walkBob);
+        }
         ctx.stroke();
 
         // Red bindi
