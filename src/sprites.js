@@ -1,0 +1,1944 @@
+/**
+ * GHAR TAK — Sprites & Procedural Rendering
+ * High-quality vector rendering for player, environment, obstacles, NPCs, pickups, and VFX.
+ * Allows instant drop-in replacement if image files exist in assets/img/<name>.png.
+ */
+
+window.GT_SPRITES = (function() {
+  const imageCache = {};
+
+  // Try loading optional custom images
+  function tryLoadImage(name) {
+    if (imageCache[name] !== undefined) return imageCache[name];
+    const img = new Image();
+    img.src = 'assets/img/' + name + '.png';
+    img.onload = () => { imageCache[name] = img; };
+    img.onerror = () => { imageCache[name] = null; };
+    return null;
+  }
+
+  // Pre-probe known image keys
+  const ASSET_KEYS = ['player', 'drunk', 'aunties', 'uncle', 'dress_aunty', 'cow', 'auto', 'scooter', 'cart', 'orb', 'chai', 'phone', 'horlicks'];
+  ASSET_KEYS.forEach(tryLoadImage);
+
+  // Helper: draw rounded rectangle
+  function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+    if (typeof radius === 'number') {
+      radius = { tl: radius, tr: radius, br: radius, bl: radius };
+    }
+    ctx.beginPath();
+    ctx.moveTo(x + radius.tl, y);
+    ctx.lineTo(x + width - radius.tr, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + radius.tr);
+    ctx.lineTo(x + width, y + height - radius.br);
+    ctx.quadraticCurveTo(x + width, y + height, x + width - radius.br, y + height);
+    ctx.lineTo(x + radius.bl, y + height);
+    ctx.quadraticCurveTo(x, y + height, x, y + height - radius.bl);
+    ctx.lineTo(x, y + radius.tl);
+    ctx.quadraticCurveTo(x, y, x + radius.tl, y);
+    ctx.closePath();
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+  }
+
+  // --- 1. ENVIRONMENT DRAWING ---
+  function drawSky(ctx, width, height, horizonY, dayTheme, routeProgress) {
+    // Gradient sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, dayTheme.skyTop);
+    skyGrad.addColorStop(1, dayTheme.skyBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, horizonY);
+
+    // Sun / Moon based on theme
+    const sunX = width * 0.78;
+    const sunY = horizonY * 0.42;
+    if (dayTheme.lampGlow > 0.6) {
+      // Moon
+      ctx.fillStyle = "#FFFDE8";
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = dayTheme.skyTop;
+      ctx.beginPath();
+      ctx.arc(sunX + 10, sunY - 4, 22, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Sun with warm halo
+      const haloGrad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 55);
+      haloGrad.addColorStop(0, "rgba(255, 235, 160, 0.9)");
+      haloGrad.addColorStop(0.5, "rgba(255, 180, 80, 0.4)");
+      haloGrad.addColorStop(1, "rgba(255, 160, 60, 0)");
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 55, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#FFF9E6";
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Distant city silhouette
+    ctx.fillStyle = dayTheme.buildingTint;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    const skylinePoints = [
+      [0, 60], [35, 60], [35, 90], [70, 90], [90, 45], [115, 45], [130, 80],
+      [180, 80], [210, 50], [240, 50], [250, 75], [290, 75], [320, 35],
+      [350, 35], [365, 85], [420, 85], [450, 55], [490, 55], [510, 70], [540, 70]
+    ];
+    for (let i = 0; i < skylinePoints.length; i++) {
+      ctx.lineTo(skylinePoints[i][0], horizonY - skylinePoints[i][1]);
+    }
+    ctx.lineTo(width, horizonY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawRoad(ctx, config, scrollOffset, dayTheme) {
+    const w = config.CANVAS_WIDTH;
+    const h = config.CANVAS_HEIGHT;
+    const hy = config.HORIZON_Y;
+    const vx = config.VANISH_X;
+
+    // Ground / Sidewalks outside road
+    ctx.fillStyle = dayTheme.buildingTint;
+    ctx.fillRect(0, hy, w, h - hy);
+
+    // Main Asphalt Road Trapeze
+    ctx.fillStyle = dayTheme.roadColor;
+    ctx.beginPath();
+    ctx.moveTo(vx - config.ROAD_WIDTH_TOP / 2, hy);
+    ctx.lineTo(vx + config.ROAD_WIDTH_TOP / 2, hy);
+    ctx.lineTo(vx + config.ROAD_WIDTH_BOTTOM / 2, h);
+    ctx.lineTo(vx - config.ROAD_WIDTH_BOTTOM / 2, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Road Curbs (Yellow/Black striped perspective curb stones)
+    const curbSegments = 14;
+    for (let i = 0; i < curbSegments; i++) {
+      const t1 = Math.pow((i + (scrollOffset % 1)) / curbSegments, 1.4);
+      const t2 = Math.pow((i + 1 + (scrollOffset % 1)) / curbSegments, 1.4);
+      if (t2 > 1.05) continue;
+
+      const y1 = hy + (h - hy) * t1;
+      const y2 = hy + (h - hy) * t2;
+      const rw1 = (config.ROAD_WIDTH_TOP + (config.ROAD_WIDTH_BOTTOM - config.ROAD_WIDTH_TOP) * t1) / 2;
+      const rw2 = (config.ROAD_WIDTH_TOP + (config.ROAD_WIDTH_BOTTOM - config.ROAD_WIDTH_TOP) * t2) / 2;
+      const curbWidth1 = 10 + 24 * t1;
+      const curbWidth2 = 10 + 24 * t2;
+
+      ctx.fillStyle = (i % 2 === 0) ? dayTheme.curbColor : "#1E1E24";
+
+      // Left curb
+      ctx.beginPath();
+      ctx.moveTo(vx - rw1, y1);
+      ctx.lineTo(vx - rw1 - curbWidth1, y1);
+      ctx.lineTo(vx - rw2 - curbWidth2, y2);
+      ctx.lineTo(vx - rw2, y2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Right curb
+      ctx.beginPath();
+      ctx.moveTo(vx + rw1, y1);
+      ctx.lineTo(vx + rw1 + curbWidth1, y1);
+      ctx.lineTo(vx + rw2 + curbWidth2, y2);
+      ctx.lineTo(vx + rw2, y2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 2 White Dashed Lane Dividers (between lanes 0-1 and lanes 1-2)
+    const laneDivT = [0.333, 0.666];
+    ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+
+    for (let ld = 0; ld < laneDivT.length; ld++) {
+      const divFrac = laneDivT[ld];
+      for (let s = 0; s < 10; s++) {
+        const t1 = Math.pow((s * 2 + (scrollOffset * 2 % 2)) / 20, 1.4);
+        const t2 = Math.pow((s * 2 + 1 + (scrollOffset * 2 % 2)) / 20, 1.4);
+        if (t2 > 1.02) continue;
+
+        const y1 = hy + (h - hy) * t1;
+        const y2 = hy + (h - hy) * t2;
+        const rw1 = config.ROAD_WIDTH_TOP + (config.ROAD_WIDTH_BOTTOM - config.ROAD_WIDTH_TOP) * t1;
+        const rw2 = config.ROAD_WIDTH_TOP + (config.ROAD_WIDTH_BOTTOM - config.ROAD_WIDTH_TOP) * t2;
+
+        const x1 = (vx - rw1 / 2) + rw1 * divFrac;
+        const x2 = (vx - rw2 / 2) + rw2 * divFrac;
+        const thickness = 2 + 6 * t2;
+
+        ctx.beginPath();
+        ctx.moveTo(x1 - thickness / 2, y1);
+        ctx.lineTo(x1 + thickness / 2, y1);
+        ctx.lineTo(x2 + thickness / 2, y2);
+        ctx.lineTo(x2 - thickness / 2, y2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+
+  // Draw roadside shop boards and streetlights
+  function drawRoadsideProps(ctx, config, scrollOffset, dayTheme, zoneName) {
+    const hy = config.HORIZON_Y;
+    const h = config.CANVAS_HEIGHT;
+    const vx = config.VANISH_X;
+
+    // Fictional Hinglish shop signs
+    const shopSigns = [
+      { text: "Sharma Chai Corner", color: "#E76F51", textCol: "#FFF" },
+      { text: "Wine Shop", color: "#6A0572", textCol: "#FFD166" },
+      { text: "Rishta Centre", color: "#2A9D8F", textCol: "#FFF" },
+      { text: "Sai Sweets & Chaat", color: "#F4A261", textCol: "#1D3557" }
+    ];
+
+    const propCount = 6;
+    for (let i = 0; i < propCount; i++) {
+      const t = Math.pow(((i * 1.5 + (scrollOffset * 0.4 % 1.5)) / (propCount * 1.5)), 1.3);
+      if (t < 0.15 || t > 0.98) continue;
+
+      const scale = 0.3 + 0.8 * t;
+      const y = hy + (h - hy) * t;
+      const rw = (config.ROAD_WIDTH_TOP + (config.ROAD_WIDTH_BOTTOM - config.ROAD_WIDTH_TOP) * t) / 2;
+
+      // Draw shop sign on left side
+      const signSide = (i % 2 === 0) ? -1 : 1;
+      const signX = (signSide === -1) ? (vx - rw - 50 * scale) : (vx + rw + 50 * scale);
+      const signInfo = shopSigns[i % shopSigns.length];
+
+      ctx.save();
+      ctx.translate(signX, y - 50 * scale);
+
+      // Pole
+      ctx.strokeStyle = "#4A4E69";
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 50 * scale);
+      ctx.stroke();
+
+      // Signboard
+      const signW = 90 * scale;
+      const signH = 34 * scale;
+      ctx.fillStyle = signInfo.color;
+      roundRect(ctx, -signW / 2, -signH, signW, signH, 4 * scale, true, false);
+
+      ctx.fillStyle = signInfo.textCol;
+      ctx.font = `bold ${Math.max(8, Math.round(9 * scale))}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(signInfo.text, 0, -signH / 2);
+
+      // Night streetlight glow if applicable
+      if (dayTheme.lampGlow > 0.2) {
+        const glowGrad = ctx.createRadialGradient(0, -signH, 5 * scale, 0, -signH, 45 * scale);
+        glowGrad.addColorStop(0, `rgba(255, 230, 150, ${0.4 * dayTheme.lampGlow})`);
+        glowGrad.addColorStop(1, "rgba(255, 200, 100, 0)");
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(0, -signH, 45 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  // --- 2. PLAYER DRAWING ---
+  function drawPlayer(ctx, player, animTime) {
+    const x = player.x;
+    const y = player.y - player.jumpY;
+    const isSliding = player.isSliding;
+    const isAirborne = player.isAirborne;
+    const isHit = player.invincibleTimer > 0;
+
+    // Flicker when invincible
+    if (isHit && Math.floor(animTime * 20) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // 1. Ground Shadow (stays on the road)
+    const shadowScale = isAirborne ? Math.max(0.4, 1 - (player.jumpY / 160)) : (isSliding ? 1.3 : 1.0);
+    const shadowAlpha = isAirborne ? Math.max(0.2, 0.5 - (player.jumpY / 300)) : 0.45;
+    ctx.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
+    ctx.beginPath();
+    ctx.ellipse(0, player.jumpY + 12, 34 * shadowScale, 11 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Shield Ring (Friend Call)
+    if (player.shieldTimer > 0) {
+      const shieldPulse = 1 + 0.08 * Math.sin(animTime * 10);
+      const shieldGrad = ctx.createRadialGradient(0, -45, 30 * shieldPulse, 0, -45, 55 * shieldPulse);
+      shieldGrad.addColorStop(0, "rgba(64, 224, 208, 0.15)");
+      shieldGrad.addColorStop(0.8, "rgba(72, 202, 228, 0.6)");
+      shieldGrad.addColorStop(1, "rgba(255, 255, 255, 0.9)");
+      ctx.strokeStyle = shieldGrad;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, -45, 48 * shieldPulse, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Soft Shield Shimmer during Day Transitions
+    if (player.transitionShimmer) {
+      const shimmerPulse = 1 + 0.05 * Math.sin(animTime * 8);
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 209, 102, ${0.4 + 0.25 * Math.sin(animTime * 6)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, -42, 36 * shimmerPulse, 56 * shimmerPulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Body Rendering
+    if (isSliding) {
+      // --- SLIDE POSE ---
+      // Low profile crouch-slide forward
+      // Sneakers & legs extended
+      ctx.fillStyle = "#1E2A38"; // Dark denim
+      ctx.beginPath();
+      roundRect(ctx, -24, -18, 48, 20, 6, true, false);
+
+      // Sneakers
+      ctx.fillStyle = "#F4F1DE";
+      roundRect(ctx, 16, -10, 20, 10, 4, true, false);
+      ctx.fillStyle = "#E76F51"; // Sneaker accent
+      ctx.fillRect(20, -10, 8, 4);
+
+      // Torso angled
+      ctx.fillStyle = "#2A9D8F"; // Teal college t-shirt
+      roundRect(ctx, -26, -34, 38, 22, 5, true, false);
+
+      // Backpack resting low
+      ctx.fillStyle = "#E76F51"; // Coral backpack
+      roundRect(ctx, -34, -38, 20, 22, 6, true, false);
+
+      // Head & Ponytail streaming back
+      ctx.fillStyle = "#D4A373"; // Skin
+      ctx.beginPath();
+      ctx.arc(10, -38, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dark brown hair & ponytail
+      ctx.fillStyle = "#2B1E1A";
+      ctx.beginPath();
+      ctx.arc(8, -40, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Streaming ponytail
+      ctx.beginPath();
+      ctx.ellipse(-12, -42, 16, 7, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dust puffs from sliding
+      ctx.fillStyle = "rgba(240, 230, 210, 0.6)";
+      for (let d = 0; d < 3; d++) {
+        const puffX = -28 - d * 10 - (animTime * 30 % 8);
+        const puffY = -4 + (d % 2) * 4;
+        ctx.beginPath();
+        ctx.arc(puffX, puffY, 5 + d * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+    } else if (isAirborne) {
+      // --- JUMP POSE ---
+      // Tucked sneakers
+      ctx.fillStyle = "#1E2A38"; // Jeans
+      roundRect(ctx, -14, -22, 12, 22, 4, true, false);
+      roundRect(ctx, 2, -26, 12, 22, 4, true, false);
+
+      // Sneakers tucked
+      ctx.fillStyle = "#F4F1DE";
+      roundRect(ctx, -15, -4, 14, 10, 4, true, false);
+      roundRect(ctx, 1, -8, 14, 10, 4, true, false);
+
+      // Torso
+      ctx.fillStyle = "#2A9D8F"; // T-shirt
+      roundRect(ctx, -16, -56, 32, 36, 6, true, false);
+
+      // Backpack
+      ctx.fillStyle = "#E76F51";
+      roundRect(ctx, -15, -54, 30, 28, 8, true, false);
+      ctx.fillStyle = "#F4A261"; // Pocket
+      roundRect(ctx, -11, -44, 22, 14, 4, true, false);
+
+      // Arms raised slightly
+      ctx.fillStyle = "#D4A373";
+      ctx.beginPath();
+      ctx.ellipse(-18, -48, 5, 12, 0.4, 0, Math.PI * 2);
+      ctx.ellipse(18, -48, 5, 12, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head & Hair
+      ctx.fillStyle = "#D4A373";
+      ctx.beginPath();
+      ctx.arc(0, -68, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#2B1E1A"; // Hair
+      ctx.beginPath();
+      ctx.arc(0, -70, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ponytail flying up
+      ctx.beginPath();
+      ctx.ellipse(0, -84, 8, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+    } else {
+      // --- RUN CYCLE ---
+      const runCycle = (animTime * 11) % (Math.PI * 2);
+      const legOffset = Math.sin(runCycle) * 14;
+      const bodyBob = Math.abs(Math.sin(runCycle * 2)) * 4;
+
+      // Legs (Jeans)
+      ctx.fillStyle = "#1E2A38";
+      // Left leg
+      ctx.save();
+      ctx.translate(-7, -26 + bodyBob);
+      roundRect(ctx, -5, 0, 10, 26 + legOffset * 0.4, 4, true, false);
+      // Left sneaker
+      ctx.fillStyle = "#F4F1DE";
+      roundRect(ctx, -6, 22 + legOffset * 0.4, 13, 8, 3, true, false);
+      ctx.restore();
+
+      // Right leg
+      ctx.fillStyle = "#1E2A38";
+      ctx.save();
+      ctx.translate(7, -26 + bodyBob);
+      roundRect(ctx, -5, 0, 10, 26 - legOffset * 0.4, 4, true, false);
+      // Right sneaker
+      ctx.fillStyle = "#F4F1DE";
+      roundRect(ctx, -6, 22 - legOffset * 0.4, 13, 8, 3, true, false);
+      ctx.restore();
+
+      // Torso (College T-Shirt)
+      ctx.fillStyle = "#2A9D8F";
+      roundRect(ctx, -16, -60 + bodyBob, 32, 34, 6, true, false);
+
+      // Backpack (Coral red with zip pocket & cute keychain)
+      ctx.fillStyle = "#E76F51";
+      roundRect(ctx, -14, -58 + bodyBob, 28, 28, 7, true, false);
+      ctx.fillStyle = "#F4A261";
+      roundRect(ctx, -10, -48 + bodyBob, 20, 14, 4, true, false);
+
+      // Keychain hanging and swaying
+      const sway = Math.sin(animTime * 14) * 5;
+      ctx.strokeStyle = "#FFD166";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-11, -40 + bodyBob);
+      ctx.lineTo(-14 + sway, -32 + bodyBob);
+      ctx.stroke();
+      ctx.fillStyle = "#E63946";
+      ctx.beginPath();
+      ctx.arc(-14 + sway, -30 + bodyBob, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Arms swinging
+      const armSwing = Math.sin(runCycle) * 10;
+      ctx.fillStyle = "#D4A373";
+      ctx.beginPath();
+      ctx.ellipse(-17, -48 + bodyBob + armSwing * 0.4, 4.5, 11, armSwing * 0.05, 0, Math.PI * 2);
+      ctx.ellipse(17, -48 + bodyBob - armSwing * 0.4, 4.5, 11, -armSwing * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = "#D4A373";
+      ctx.beginPath();
+      ctx.arc(0, -70 + bodyBob, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hair
+      ctx.fillStyle = "#2B1E1A";
+      ctx.beginPath();
+      ctx.arc(0, -72 + bodyBob, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ponytail bouncing with run
+      const ponyBob = Math.sin(runCycle * 2) * 5;
+      ctx.beginPath();
+      ctx.ellipse(0, -82 + bodyBob + ponyBob, 7, 12, Math.sin(runCycle) * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1.0;
+  }
+
+  // --- 3. STREET OBSTACLES DRAWING ---
+  function drawStreetObstacle(ctx, obs, scale) {
+    ctx.save();
+    ctx.scale(scale, scale);
+
+    switch(obs.subType) {
+      // JUMPABLE LOW OBSTACLES:
+      case 'puddle':
+        // Muddy street water puddle with ripples
+        ctx.fillStyle = "rgba(42, 60, 80, 0.75)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 48, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(180, 210, 235, 0.6)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(4, -2, 28, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        break;
+
+      case 'garbage':
+        // Piled municipal garbage bags & stray cardboard
+        ctx.fillStyle = "#264653";
+        ctx.beginPath();
+        ctx.arc(-16, -14, 18, 0, Math.PI * 2);
+        ctx.arc(14, -12, 16, 0, Math.PI * 2);
+        ctx.arc(0, -22, 15, 0, Math.PI * 2);
+        ctx.fill();
+        // Ties on top
+        ctx.fillStyle = "#E76F51";
+        ctx.fillRect(-2, -36, 4, 6);
+        ctx.fillRect(-18, -30, 4, 5);
+        break;
+
+      case 'bricks':
+        // Stack of red Indian construction bricks
+        ctx.fillStyle = "#B23A22";
+        roundRect(ctx, -26, -12, 52, 14, 2, true, false);
+        ctx.fillStyle = "#8C2713";
+        roundRect(ctx, -20, -24, 40, 13, 2, true, false);
+        ctx.fillStyle = "#C84B31";
+        roundRect(ctx, -14, -34, 28, 11, 2, true, false);
+        break;
+
+      // SLIDABLE HIGH OBSTACLES:
+      case 'banner':
+        // Hanging overhead festival/sale banner
+        ctx.strokeStyle = "#495057";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-58, -90);
+        ctx.lineTo(58, -90);
+        ctx.stroke();
+        ctx.fillStyle = "#E63946";
+        roundRect(ctx, -52, -88, 104, 34, 4, true, false);
+        ctx.fillStyle = "#FFF";
+        ctx.font = "bold 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("महा SALE 50%", 0, -66);
+        break;
+
+      case 'wires':
+        // Tangled hanging electrical wires
+        ctx.strokeStyle = "#1A1A1D";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-60, -95);
+        ctx.quadraticCurveTo(0, -50, 60, -95);
+        ctx.stroke();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#333";
+        ctx.beginPath();
+        ctx.moveTo(-50, -88);
+        ctx.quadraticCurveTo(5, -42, 55, -88);
+        ctx.stroke();
+        break;
+
+      case 'awning':
+        // Shop awning hanging low
+        ctx.fillStyle = "#F4A261";
+        roundRect(ctx, -54, -92, 108, 28, 3, true, false);
+        ctx.fillStyle = "#E76F51";
+        for (let a = 0; a < 6; a++) {
+          ctx.fillRect(-54 + a * 18, -92, 9, 28);
+        }
+        break;
+
+      // LANE BLOCKERS:
+      case 'cow':
+        // Sacred Indian street cow resting/standing
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 38, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Body
+        ctx.fillStyle = "#E9ECEF";
+        roundRect(ctx, -32, -38, 58, 38, 14, true, false);
+        // Dark spots
+        ctx.fillStyle = "#495057";
+        ctx.beginPath();
+        ctx.arc(-14, -24, 9, 0, Math.PI * 2);
+        ctx.arc(8, -20, 11, 0, Math.PI * 2);
+        ctx.fill();
+        // Cow head
+        ctx.fillStyle = "#E9ECEF";
+        ctx.beginPath();
+        ctx.arc(28, -32, 14, 0, Math.PI * 2);
+        ctx.fill();
+        // Snout
+        ctx.fillStyle = "#F8D7DA";
+        ctx.beginPath();
+        ctx.arc(36, -30, 8, 0, Math.PI * 2);
+        ctx.fill();
+        // Gentle horns
+        ctx.strokeStyle = "#343A40";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(22, -42);
+        ctx.lineTo(20, -52);
+        ctx.moveTo(30, -42);
+        ctx.lineTo(34, -52);
+        ctx.stroke();
+        break;
+
+      case 'auto':
+        // Iconic Indian Auto-Rickshaw (Yellow & Green)
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 36, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Green bottom
+        ctx.fillStyle = "#2D6A4F";
+        roundRect(ctx, -30, -32, 60, 32, 6, true, false);
+        // Yellow hood / top
+        ctx.fillStyle = "#FFB703";
+        roundRect(ctx, -28, -65, 56, 35, 10, true, false);
+        // Back windshield
+        ctx.fillStyle = "#1B4332";
+        roundRect(ctx, -20, -58, 40, 20, 4, true, false);
+        // Wheels
+        ctx.fillStyle = "#212529";
+        roundRect(ctx, -32, -8, 10, 12, 2, true, false);
+        roundRect(ctx, 22, -8, 10, 12, 2, true, false);
+        break;
+
+      case 'scooter':
+        // Vintage Chetak / Vespa scooter
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 28, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#52B788"; // Mint green scooter body
+        roundRect(ctx, -18, -42, 36, 42, 10, true, false);
+        // Seat
+        ctx.fillStyle = "#212529";
+        roundRect(ctx, -16, -48, 32, 10, 4, true, false);
+        // Spare wheel on back
+        ctx.fillStyle = "#343A40";
+        ctx.beginPath();
+        ctx.arc(-18, -26, 8, 0, Math.PI * 2);
+        ctx.fill();
+        // Handlebars
+        ctx.strokeStyle = "#CED4DA";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-18, -55);
+        ctx.lineTo(18, -55);
+        ctx.stroke();
+        break;
+
+      case 'cart':
+        // Indian Thela (Vegetable handcart)
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 42, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wooden board
+        ctx.fillStyle = "#8D5B4C";
+        roundRect(ctx, -38, -32, 76, 18, 3, true, false);
+        // Spoke wheels
+        ctx.strokeStyle = "#3E2723";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(-26, -10, 12, 0, Math.PI * 2);
+        ctx.arc(26, -10, 12, 0, Math.PI * 2);
+        ctx.stroke();
+        // Vegetables mounds (Tomatoes, greens)
+        ctx.fillStyle = "#E63946"; // Tomatoes
+        ctx.beginPath();
+        ctx.arc(-16, -36, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#52B788"; // Greens
+        ctx.beginPath();
+        ctx.arc(14, -36, 9, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+    }
+
+    ctx.restore();
+  }
+
+  // --- 4. PICKUPS DRAWING ---
+  function drawPickup(ctx, pickup, scale, animTime) {
+    ctx.save();
+    ctx.scale(scale, scale);
+
+    const bob = Math.sin(animTime * 6 + pickup.lane) * 6;
+    ctx.translate(0, bob);
+
+    switch(pickup.subType) {
+      case 'orb':
+        // Courage Orb: Glowing rotating diamond with sparkling particles
+        const rot = animTime * 3;
+        ctx.save();
+        ctx.rotate(rot);
+
+        // Glow
+        const orbGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
+        orbGrad.addColorStop(0, "#FFF");
+        orbGrad.addColorStop(0.4, "#FFD166");
+        orbGrad.addColorStop(1, "rgba(255, 107, 107, 0)");
+        ctx.fillStyle = orbGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Diamond
+        ctx.fillStyle = "#FFB703";
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.lineTo(15, 0);
+        ctx.lineTo(0, 18);
+        ctx.lineTo(-15, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#FFF";
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(8, 0);
+        ctx.lineTo(0, 10);
+        ctx.lineTo(-8, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        break;
+
+      case 'phone':
+        // Friend Call: Smartphone with glowing ring
+        const pulse = 1 + 0.12 * Math.sin(animTime * 12);
+        ctx.strokeStyle = "#48CAE4";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Phone body
+        ctx.fillStyle = "#023E8A";
+        roundRect(ctx, -14, -22, 28, 44, 6, true, false);
+        // Screen
+        ctx.fillStyle = "#90E0EF";
+        roundRect(ctx, -11, -18, 22, 36, 4, true, false);
+        // Call icon
+        ctx.fillStyle = "#2EC4B6";
+        ctx.beginPath();
+        ctx.arc(0, 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+
+      case 'chai':
+        // Steaming cutting chai glass
+        ctx.fillStyle = "rgba(0,0,0,0.25)";
+        ctx.beginPath();
+        ctx.ellipse(0, 8, 16, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glass
+        ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-12, -22);
+        ctx.lineTo(12, -22);
+        ctx.lineTo(9, 6);
+        ctx.lineTo(-9, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Rich spiced tea liquid
+        ctx.fillStyle = "#D48B47";
+        ctx.beginPath();
+        ctx.moveTo(-10, -14);
+        ctx.lineTo(10, -14);
+        ctx.lineTo(8, 4);
+        ctx.lineTo(-8, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rising steam curls
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+        ctx.lineWidth = 1.8;
+        const steam1 = Math.sin(animTime * 6) * 4;
+        ctx.beginPath();
+        ctx.moveTo(-4, -24);
+        ctx.quadraticCurveTo(-4 + steam1, -34, -2, -42);
+        ctx.stroke();
+        const steam2 = Math.cos(animTime * 5) * 4;
+        ctx.beginPath();
+        ctx.moveTo(4, -24);
+        ctx.quadraticCurveTo(4 + steam2, -34, 6, -44);
+        ctx.stroke();
+        break;
+
+      case 'horlicks':
+        // Women's Horlicks jar: amber malt drink with speed-boost aura
+        {
+          const spin = animTime * 4;
+          // Rotating speed lines / rays
+          ctx.save();
+          ctx.rotate(spin);
+          ctx.strokeStyle = "rgba(255, 200, 50, 0.45)";
+          ctx.lineWidth = 2;
+          for (let r = 0; r < 8; r++) {
+            const ang = (r / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * 22, Math.sin(ang) * 22);
+            ctx.lineTo(Math.cos(ang) * 38, Math.sin(ang) * 38);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Outer glow ring
+          const boostGrad = ctx.createRadialGradient(0, 0, 14, 0, 0, 36);
+          boostGrad.addColorStop(0, "rgba(255, 200, 50, 0.55)");
+          boostGrad.addColorStop(0.6, "rgba(255, 140, 0, 0.25)");
+          boostGrad.addColorStop(1, "rgba(255, 100, 0, 0)");
+          ctx.fillStyle = boostGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 36, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ground shadow
+          ctx.fillStyle = "rgba(0,0,0,0.25)";
+          ctx.beginPath();
+          ctx.ellipse(0, 14, 14, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Jar body (amber/brown)
+          ctx.fillStyle = "#C8762A";
+          roundRect(ctx, -13, -26, 26, 38, 5, true, false);
+          // Jar highlight
+          ctx.fillStyle = "rgba(255, 220, 120, 0.55)";
+          roundRect(ctx, -9, -24, 8, 30, 3, true, false);
+          // Label stripe (cream with red accent)
+          ctx.fillStyle = "#FFF5D6";
+          roundRect(ctx, -11, -16, 22, 18, 3, true, false);
+          // Red label text lines
+          ctx.fillStyle = "#CC1E1E";
+          ctx.fillRect(-8, -13, 16, 3);
+          ctx.fillStyle = "#333";
+          ctx.fillRect(-7, -8, 14, 2);
+          ctx.fillRect(-7, -3, 14, 2);
+          // Lid
+          ctx.fillStyle = "#8B3A00";
+          roundRect(ctx, -13, -32, 26, 8, { tl: 5, tr: 5, bl: 0, br: 0 }, true, false);
+          // "W" text on lid
+          ctx.fillStyle = "#FFD166";
+          ctx.font = "bold 9px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("W", 0, -28);
+        }
+        break;
+    }
+
+    ctx.restore();
+  }
+
+  // --- Horlicks Boost HUD Timer Ring (drawn on canvas) ---
+  function drawBoostHUDTimer(ctx, x, y, radius, progress, timeLeft) {
+    ctx.save();
+    // Background ring
+    ctx.strokeStyle = "rgba(255, 200, 50, 0.25)";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, -Math.PI / 2, Math.PI * 1.5);
+    ctx.stroke();
+    // Foreground arc
+    const endAng = -Math.PI / 2 + progress * Math.PI * 2;
+    const flashFast = (timeLeft < 2.0) && (Math.floor(timeLeft * 5) % 2 === 0);
+    ctx.strokeStyle = flashFast ? "#FF6B35" : "#FFD166";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, -Math.PI / 2, endAng);
+    ctx.stroke();
+    // Inner label
+    ctx.fillStyle = flashFast ? "#FF6B35" : "#FFD166";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("x2", x, y - 6);
+    ctx.font = "bold 9px sans-serif";
+    ctx.fillText("⚡", x, y + 5);
+    ctx.restore();
+  }
+
+  // --- 4.5 DETAILED CHARACTER RENDERING: GUNDA & UNCLE ---
+
+  function drawGundaObstacle(ctx, npc, walkBob, animTime) {
+    const isSilenced = npc.isSilenced;
+    const variant = npc.variant || 0; // 0: Street Loiterer (Leather Jacket), 1: Corner Wine-Shop Bystander (Flannel)
+
+    ctx.save();
+
+    // Body swagger & posture tilt
+    const swaggerRoll = isSilenced ? 0 : (variant === 0 ? Math.sin(animTime * 6) * 0.08 : Math.sin(animTime * 4.5) * 0.16 + Math.cos(animTime * 2) * 0.04);
+    const swaggerX = isSilenced ? 0 : Math.sin(animTime * 6) * 2;
+    ctx.translate(swaggerX, 0);
+    ctx.rotate(swaggerRoll);
+
+    // 1. LEGS & FOOTWEAR
+    if (variant === 0) {
+      // Dark denim jeans with knee crease shading
+      ctx.fillStyle = "#1D2D44";
+      roundRect(ctx, -14, -28, 11, 26, 3, true, true);
+      roundRect(ctx, 3, -28, 11, 26, 3, true, true);
+      // Knee highlight creases
+      ctx.strokeStyle = "#3E5C76";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-11, -14); ctx.lineTo(-6, -13);
+      ctx.moveTo(6, -14); ctx.lineTo(11, -13);
+      ctx.stroke();
+
+      // Combat boots
+      ctx.fillStyle = "#111116";
+      roundRect(ctx, -16, -5, 14, 7, 2, true, true);
+      roundRect(ctx, 2, -5, 14, 7, 2, true, true);
+      // Boot laces & sole
+      ctx.fillStyle = "#495057";
+      ctx.fillRect(-16, -1, 14, 2);
+      ctx.fillRect(2, -1, 14, 2);
+    } else {
+      // Distressed / faded blue jeans
+      ctx.fillStyle = "#415A77";
+      roundRect(ctx, -13, -28, 11, 26, 3, true, true);
+      roundRect(ctx, 2, -28, 11, 26, 3, true, true);
+      // Knee patch / scuff
+      ctx.fillStyle = "#778DA9";
+      ctx.fillRect(-10, -16, 5, 4);
+      ctx.fillRect(5, -14, 5, 4);
+
+      // Scuffed sneakers
+      ctx.fillStyle = "#343A40";
+      roundRect(ctx, -15, -5, 13, 6, 2, true, true);
+      roundRect(ctx, 2, -5, 13, 6, 2, true, true);
+      ctx.fillStyle = "#E9ECEF"; // White toe cap
+      ctx.beginPath();
+      ctx.arc(-4, -2, 3, 0, Math.PI * 2);
+      ctx.arc(13, -2, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. TORSO & CLOTHING SILHOUETTE
+    const torsoY = -62 + walkBob;
+    if (variant === 0) {
+      // Inner Red Graphic Tee
+      ctx.fillStyle = "#B7094C";
+      roundRect(ctx, -10, torsoY + 4, 20, 32, 4, true, false);
+      // Graphic print (lightning motif)
+      ctx.fillStyle = "#FFD166";
+      ctx.beginPath();
+      ctx.moveTo(-2, torsoY + 12); ctx.lineTo(2, torsoY + 12);
+      ctx.lineTo(-1, torsoY + 18); ctx.lineTo(3, torsoY + 18);
+      ctx.lineTo(-3, torsoY + 24); ctx.lineTo(0, torsoY + 17);
+      ctx.closePath();
+      ctx.fill();
+
+      // Shiny Black/Dark Brown Leather Jacket with lapels
+      ctx.fillStyle = "#1E1E24";
+      ctx.strokeStyle = "#0B090A";
+      ctx.lineWidth = 1.5;
+      // Left jacket half
+      roundRect(ctx, -18, torsoY, 11, 35, 5, true, true);
+      // Right jacket half
+      roundRect(ctx, 7, torsoY, 11, 35, 5, true, true);
+      // Jacket lapels / collar folded back
+      ctx.fillStyle = "#2B2D42";
+      ctx.beginPath();
+      ctx.moveTo(-18, torsoY); ctx.lineTo(-8, torsoY + 14); ctx.lineTo(-14, torsoY + 14); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(18, torsoY); ctx.lineTo(8, torsoY + 14); ctx.lineTo(14, torsoY + 14); ctx.closePath();
+      ctx.fill();
+
+      // Belt with silver buckle
+      ctx.fillStyle = "#111";
+      ctx.fillRect(-12, torsoY + 33, 24, 4);
+      ctx.fillStyle = "#E0E1DD";
+      ctx.strokeRect(-4, torsoY + 32, 8, 6);
+
+      // Gold chain around neck
+      ctx.strokeStyle = "#FFD700";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, torsoY + 6, 7, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+    } else {
+      // Grey vest / undershirt
+      ctx.fillStyle = "#6C757D";
+      roundRect(ctx, -9, torsoY + 4, 18, 32, 4, true, false);
+
+      // Open Plaid / Checkered Overshirt (Mustard & Olive check pattern)
+      ctx.fillStyle = "#D4A373";
+      roundRect(ctx, -18, torsoY, 11, 34, 5, true, true);
+      roundRect(ctx, 7, torsoY, 11, 34, 5, true, true);
+      // Checkered stripes
+      ctx.strokeStyle = "#582F0E";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-18, torsoY + 10); ctx.lineTo(-7, torsoY + 10);
+      ctx.moveTo(-18, torsoY + 20); ctx.lineTo(-7, torsoY + 20);
+      ctx.moveTo(7, torsoY + 10); ctx.lineTo(18, torsoY + 10);
+      ctx.moveTo(7, torsoY + 20); ctx.lineTo(18, torsoY + 20);
+      ctx.stroke();
+    }
+
+    // 3. ARMS & PROPS
+    // Left arm (often hooked back or swaggering)
+    ctx.fillStyle = (variant === 0) ? "#1E1E24" : "#D4A373";
+    ctx.save();
+    ctx.translate(-16, torsoY + 6);
+    ctx.rotate(isSilenced ? 0.3 : -0.25 + Math.sin(animTime * 6) * 0.1);
+    roundRect(ctx, -5, 0, 7, 24, 3, true, true);
+    // Hand
+    ctx.fillStyle = "#DDBEA9";
+    ctx.beginPath();
+    ctx.arc(-2, 25, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Right arm (holding bottle or pointing)
+    ctx.save();
+    ctx.translate(16, torsoY + 6);
+    const rightArmAngle = isSilenced ? 0.6 : (variant === 0 ? 0.2 + Math.cos(animTime * 6) * 0.15 : 0.4 + Math.sin(animTime * 4.5) * 0.25);
+    ctx.rotate(rightArmAngle);
+    ctx.fillStyle = (variant === 0) ? "#1E1E24" : "#D4A373";
+    roundRect(ctx, -2, 0, 7, 22, 3, true, true);
+    // Right Hand
+    ctx.fillStyle = "#DDBEA9";
+    ctx.beginPath();
+    ctx.arc(2, 23, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bottle in hand (or dropped if silenced)
+    if (!isSilenced) {
+      // Glass bottle
+      ctx.fillStyle = (variant === 0) ? "#2D6A4F" : "#7F4F24"; // Green or Amber bottle
+      roundRect(ctx, 3, 14, 9, 20, 2, true, true);
+      // Label
+      ctx.fillStyle = "#FFF";
+      ctx.fillRect(4, 20, 7, 8);
+      // Neck of bottle
+      ctx.fillStyle = (variant === 0) ? "#52B788" : "#99582A";
+      roundRect(ctx, 5, 8, 5, 7, 1, true, false);
+      // Crown cap
+      ctx.fillStyle = "#FFD166";
+      ctx.fillRect(5, 6, 5, 2);
+    }
+    ctx.restore();
+
+    if (isSilenced) {
+      // Dropped bottle on the road
+      ctx.fillStyle = (variant === 0) ? "#2D6A4F" : "#7F4F24";
+      roundRect(ctx, 22, 0, 18, 7, 2, true, true);
+      ctx.fillStyle = "#FFD166";
+      ctx.fillRect(38, 2, 3, 3);
+    }
+
+    // 4. NECK & HEAD
+    const headY = torsoY - 14;
+
+    // Muscular neck
+    ctx.fillStyle = "#CB997E";
+    roundRect(ctx, -5, headY + 8, 10, 10, 2, true, false);
+
+    // Head base (jaw & ears)
+    ctx.fillStyle = "#DDBEA9";
+    ctx.strokeStyle = "#6B4D3C";
+    ctx.lineWidth = 1.2;
+    // Ears
+    ctx.beginPath();
+    ctx.arc(-14, headY, 4, 0, Math.PI * 2);
+    ctx.arc(14, headY, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head oval with defined jawline
+    ctx.beginPath();
+    ctx.ellipse(0, headY, 13, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 5 o'clock shadow / stubble
+    ctx.fillStyle = "rgba(43, 45, 66, 0.28)";
+    ctx.beginPath();
+    ctx.arc(0, headY + 4, 11, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.fill();
+
+    // 5. FACIAL FEATURES (Eyes, Eyebrows, Nose, Mouth)
+    if (isSilenced) {
+      // Stunned / shocked expression after being shouted at
+      // Wide startled eyes
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(-5, headY - 2, 3.5, 0, Math.PI * 2);
+      ctx.arc(5, headY - 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#111116";
+      ctx.beginPath();
+      ctx.arc(-5, headY - 2, 1.5, 0, Math.PI * 2);
+      ctx.arc(5, headY - 2, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // High raised shocked eyebrows
+      ctx.strokeStyle = "#1E1E24";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(-5, headY - 8, 4, 1.1 * Math.PI, 1.9 * Math.PI);
+      ctx.arc(5, headY - 8, 4, 1.1 * Math.PI, 1.9 * Math.PI);
+      ctx.stroke();
+
+      // Open 'O' shaped shocked mouth
+      ctx.fillStyle = "#6B1D2F";
+      ctx.beginPath();
+      ctx.ellipse(0, headY + 8, 3, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Street Harasser Aggressive / Cocky Expressions
+      if (variant === 0) {
+        // Variant 0: Cocky squint & arrogant smirk
+        // Eyes: Narrowed cocky squint with intense dark pupils
+        ctx.fillStyle = "#FFF";
+        ctx.beginPath();
+        ctx.ellipse(-5, headY - 1, 3.5, 2.2, -0.15, 0, Math.PI * 2);
+        ctx.ellipse(5, headY - 1, 3.5, 2.2, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1E1E24";
+        ctx.beginPath();
+        ctx.arc(-4.5, headY - 1, 1.4, 0, Math.PI * 2);
+        ctx.arc(5.5, headY - 1, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eyebrows: Left raised arrogantly, right furrowed low
+        ctx.strokeStyle = "#1A1A1D";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-9, headY - 7); ctx.lineTo(-2, headY - 5);
+        ctx.moveTo(2, headY - 4); ctx.lineTo(9, headY - 6);
+        ctx.stroke();
+
+        // Nose: Sharp bridge with nostril shadow
+        ctx.strokeStyle = "#9C6644";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-0.5, headY - 3); ctx.lineTo(1, headY + 2); ctx.lineTo(-1.5, headY + 3);
+        ctx.stroke();
+
+        // Mouth: Asymmetric sneer / smirk
+        ctx.strokeStyle = "#5C1D24";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-5, headY + 8);
+        ctx.quadraticCurveTo(0, headY + 6, 6, headY + 8.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(6, headY + 8.5); ctx.lineTo(8, headY + 6.5);
+        ctx.stroke();
+      } else {
+        // Variant 1: Drunken flushed leer with red nose
+        ctx.fillStyle = "rgba(230, 57, 70, 0.25)";
+        ctx.beginPath();
+        ctx.arc(-7, headY + 2, 4.5, 0, Math.PI * 2);
+        ctx.arc(7, headY + 2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Droopy, bloodshot drunken eyes
+        ctx.fillStyle = "#FFF0F2";
+        ctx.beginPath();
+        ctx.ellipse(-5, headY - 1, 3.5, 2.5, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(5, headY - 1, 3.5, 2.5, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#4A154B";
+        ctx.beginPath();
+        ctx.arc(-5, headY - 1, 1.4, 0, Math.PI * 2);
+        ctx.arc(5, headY - 1, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Heavy unruly eyebrows
+        ctx.strokeStyle = "#2B2D42";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-9, headY - 5); ctx.lineTo(-1, headY - 3);
+        ctx.moveTo(1, headY - 3); ctx.lineTo(9, headY - 5);
+        ctx.stroke();
+
+        // Big red alcohol-flushed bulbous nose
+        ctx.fillStyle = "#E63946";
+        ctx.beginPath();
+        ctx.ellipse(0, headY + 2, 4, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Slack, open drunken mouth
+        ctx.fillStyle = "#49111C";
+        ctx.beginPath();
+        ctx.ellipse(0, headY + 8, 4, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#FFFEE4";
+        ctx.fillRect(-2, headY + 6.5, 2, 2);
+      }
+    }
+
+    // 6. HAIR & HEADWEAR
+    if (variant === 0) {
+      // Slick Pompadour Haircut with Volume & Sideburns
+      ctx.fillStyle = "#111116";
+      ctx.beginPath();
+      ctx.fillRect(-14, headY - 5, 2.5, 8);
+      ctx.fillRect(11.5, headY - 5, 2.5, 8);
+      ctx.moveTo(-14, headY - 5);
+      ctx.quadraticCurveTo(-16, headY - 18, -4, headY - 21);
+      ctx.quadraticCurveTo(6, headY - 23, 15, headY - 16);
+      ctx.quadraticCurveTo(16, headY - 7, 13, headY - 4);
+      ctx.quadraticCurveTo(0, headY - 12, -14, headY - 5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Hair sheen highlight
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(-2, headY - 16, 7, 1.1 * Math.PI, 1.8 * Math.PI);
+      ctx.stroke();
+    } else {
+      // Messy disheveled locks falling across brow
+      ctx.fillStyle = "#22223B";
+      ctx.beginPath();
+      ctx.arc(0, headY - 6, 15, Math.PI, 2 * Math.PI);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-14, headY - 6); ctx.lineTo(-17, headY - 2); ctx.lineTo(-12, headY - 2);
+      ctx.moveTo(14, headY - 6); ctx.lineTo(17, headY - 2); ctx.lineTo(12, headY - 2);
+      ctx.moveTo(-6, headY - 9); ctx.lineTo(-3, headY - 4); ctx.lineTo(-1, headY - 8);
+      ctx.moveTo(4, headY - 9); ctx.lineTo(7, headY - 4); ctx.lineTo(9, headY - 8);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawUncleObstacle(ctx, npc, walkBob, animTime) {
+    const isSilenced = npc.isSilenced;
+    const variant = npc.variant || 0; // 0: Traditional Rishta Uncle (Nehru Jacket), 1: Modern Family Elder (Bush Shirt)
+
+    ctx.save();
+
+    // 1. LEGS & FOOTWEAR
+    if (variant === 0) {
+      // Cream Churidar Pajama with natural gather folds
+      ctx.fillStyle = "#F4F1DE";
+      roundRect(ctx, -14, -28, 11, 26, 3, true, true);
+      roundRect(ctx, 3, -28, 11, 26, 3, true, true);
+      // Churidar gathers (folds) near ankles
+      ctx.strokeStyle = "#E07A5F";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-13, -10); ctx.lineTo(-4, -9);
+      ctx.moveTo(-13, -7); ctx.lineTo(-5, -6);
+      ctx.moveTo(4, -10); ctx.lineTo(13, -9);
+      ctx.moveTo(5, -7); ctx.lineTo(13, -6);
+      ctx.stroke();
+
+      // Traditional Indian Kolhapuri / Mojari leather footwear
+      ctx.fillStyle = "#582F0E";
+      roundRect(ctx, -15, -4, 13, 5, 2, true, true);
+      roundRect(ctx, 2, -4, 13, 5, 2, true, true);
+      ctx.fillStyle = "#7F4F24";
+      ctx.fillRect(-15, -1, 13, 2);
+      ctx.fillRect(2, -1, 13, 2);
+    } else {
+      // Pleated Formal Khaki/Grey Trousers
+      ctx.fillStyle = "#4A4E69";
+      roundRect(ctx, -14, -28, 12, 26, 3, true, true);
+      roundRect(ctx, 2, -28, 12, 26, 3, true, true);
+      // Center trouser creases
+      ctx.strokeStyle = "#22223B";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-8, -26); ctx.lineTo(-8, -4);
+      ctx.moveTo(8, -26); ctx.lineTo(8, -4);
+      ctx.stroke();
+
+      // Black formal office slip-ons
+      ctx.fillStyle = "#111116";
+      roundRect(ctx, -16, -5, 14, 6, 2, true, true);
+      roundRect(ctx, 2, -5, 14, 6, 2, true, true);
+      ctx.fillStyle = "#495057";
+      ctx.fillRect(-14, -4, 6, 2);
+      ctx.fillRect(4, -4, 6, 2);
+    }
+
+    // 2. TORSO & ATTIRE
+    const torsoY = -64 + walkBob;
+
+    if (variant === 0) {
+      // Off-White Kurta underneath
+      ctx.fillStyle = "#FAF0CA";
+      roundRect(ctx, -15, torsoY + 2, 30, 38, 5, true, false);
+
+      // Deep Burgundy / Maroon Nehru Jacket (Bundi)
+      ctx.fillStyle = "#590D22";
+      ctx.strokeStyle = "#38040E";
+      ctx.lineWidth = 1.4;
+      roundRect(ctx, -18, torsoY, 36, 40, 6, true, true);
+
+      // Mandarin collar
+      ctx.fillStyle = "#800F2F";
+      roundRect(ctx, -9, torsoY - 4, 18, 6, 2, true, true);
+
+      // Gold/Brass buttons down the center
+      ctx.fillStyle = "#FFD700";
+      for (let b = 0; b < 5; b++) {
+        ctx.beginPath();
+        ctx.arc(0, torsoY + 6 + b * 7, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Breast pocket with gold-bordered Shaadi / Rishta biodata envelope
+      ctx.fillStyle = "#800F2F";
+      ctx.fillRect(6, torsoY + 7, 10, 8);
+      ctx.fillStyle = "#D90429"; // Red card
+      roundRect(ctx, 7, torsoY + 3, 8, 6, 1, true, false);
+      ctx.fillStyle = "#FFD700"; // Gold seal
+      ctx.beginPath();
+      ctx.arc(11, torsoY + 6, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Modern Family Elder: Checked Half-Sleeve Bush-Shirt (Light Sky Blue)
+      ctx.fillStyle = "#A8DADC";
+      roundRect(ctx, -17, torsoY, 34, 38, 5, true, true);
+      // Check grid
+      ctx.strokeStyle = "#457B9D";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-17, torsoY + 12); ctx.lineTo(17, torsoY + 12);
+      ctx.moveTo(-17, torsoY + 24); ctx.lineTo(17, torsoY + 24);
+      ctx.moveTo(-6, torsoY); ctx.lineTo(-6, torsoY + 38);
+      ctx.moveTo(6, torsoY); ctx.lineTo(6, torsoY + 38);
+      ctx.stroke();
+
+      // Shirt collar
+      ctx.fillStyle = "#F1FAEE";
+      ctx.beginPath();
+      ctx.moveTo(-10, torsoY); ctx.lineTo(0, torsoY + 8); ctx.lineTo(10, torsoY);
+      ctx.lineTo(6, torsoY - 3); ctx.lineTo(-6, torsoY - 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Dark leather belt & metallic buckle
+      ctx.fillStyle = "#1D3557";
+      ctx.fillRect(-15, torsoY + 35, 30, 4);
+      ctx.fillStyle = "#FFD166";
+      ctx.strokeRect(-4, torsoY + 34, 8, 6);
+    }
+
+    // 3. ARMS & PROPS (Biodata file / Shaadi invite / lecturing finger)
+    // Left arm
+    ctx.save();
+    ctx.translate(-16, torsoY + 6);
+    if (variant === 0) {
+      // Left arm holding thick leather-bound Matrimonial Biodata folder
+      ctx.fillStyle = "#800F2F";
+      roundRect(ctx, -4, 0, 7, 24, 3, true, true);
+      // Hand holding file
+      ctx.fillStyle = "#E0A96D";
+      ctx.beginPath();
+      ctx.arc(0, 24, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Thick brown biodata portfolio folder
+      ctx.fillStyle = "#6F1D1B";
+      roundRect(ctx, -18, 12, 18, 24, 3, true, true);
+      // White biodata resume paper sheets inside
+      ctx.fillStyle = "#FFFFFF";
+      roundRect(ctx, -16, 14, 14, 18, 2, true, false);
+      // "BIODATA" red header lines
+      ctx.fillStyle = "#D90429";
+      ctx.fillRect(-14, 17, 10, 2);
+      ctx.fillStyle = "#999";
+      ctx.fillRect(-14, 21, 10, 1.5);
+      ctx.fillRect(-14, 24, 8, 1.5);
+      ctx.fillRect(-14, 27, 9, 1.5);
+    } else {
+      // Elder left arm with Gold Watch and authoritative gesturing
+      ctx.fillStyle = "#A8DADC";
+      roundRect(ctx, -4, 0, 7, 16, 3, true, true);
+      // Forearm
+      ctx.fillStyle = "#E0A96D";
+      roundRect(ctx, -4, 15, 6, 12, 2, true, false);
+      // Gold wrist watch
+      ctx.fillStyle = "#FFD700";
+      ctx.fillRect(-5, 20, 8, 3);
+      // Hand
+      ctx.beginPath();
+      ctx.arc(-1, 28, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Right arm
+    ctx.save();
+    ctx.translate(16, torsoY + 6);
+    if (variant === 0) {
+      // Right arm raised with open palm pressing forward
+      ctx.fillStyle = "#800F2F";
+      const armTilt = isSilenced ? 0.6 : 0.1 + Math.sin(animTime * 5) * 0.15;
+      ctx.rotate(armTilt);
+      roundRect(ctx, -2, 0, 7, 22, 3, true, true);
+      // Hand
+      ctx.fillStyle = "#E0A96D";
+      ctx.beginPath();
+      ctx.arc(2, 23, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Right arm holding Red & Gold Wedding Invite and wagging finger
+      ctx.fillStyle = "#A8DADC";
+      ctx.rotate(isSilenced ? 0.5 : 0.15);
+      roundRect(ctx, -2, 0, 7, 16, 3, true, true);
+      // Forearm & Hand
+      ctx.fillStyle = "#E0A96D";
+      roundRect(ctx, -2, 15, 6, 10, 2, true, false);
+
+      // Shaadi Card in hand
+      ctx.fillStyle = "#D90429"; // Royal red card
+      roundRect(ctx, 2, 10, 14, 20, 2, true, true);
+      // Gold ornate border on card
+      ctx.fillStyle = "#FFD700";
+      ctx.strokeRect(4, 12, 10, 16);
+      ctx.beginPath();
+      ctx.arc(9, 17, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Wagging index finger lecturing about marriage age
+      const fingerWag = isSilenced ? 0 : Math.sin(animTime * 10) * 3;
+      ctx.strokeStyle = "#E0A96D";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(2, 24);
+      ctx.lineTo(8 + fingerWag, 28);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. NECK & MATURE HEAD
+    const headY = torsoY - 14;
+
+    // Defined neck with collar line
+    ctx.fillStyle = "#CB997E";
+    roundRect(ctx, -5, headY + 7, 10, 10, 2, true, false);
+
+    // Ears with fleshy earlobes
+    ctx.fillStyle = "#E0A96D";
+    ctx.strokeStyle = "#9C6644";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(-14, headY, 3.5, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(14, headY, 3.5, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head oval with mature fuller jaw & double-chin fold
+    ctx.beginPath();
+    ctx.ellipse(0, headY, 13.5, 15.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Subtle double chin fold
+    ctx.strokeStyle = "rgba(107, 77, 60, 0.4)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, headY + 8, 6, 0.2 * Math.PI, 0.8 * Math.PI);
+    ctx.stroke();
+
+    // 5. FACIAL FEATURES: Eyes, Eyebrows, Spectacles, Mustache, Mouth
+    if (isSilenced) {
+      // Stunned disbelief: Eyebrows high up, mouth agape, glasses askew
+      ctx.fillStyle = "#FFF";
+      ctx.beginPath();
+      ctx.arc(-5, headY - 1, 3.5, 0, Math.PI * 2);
+      ctx.arc(5, headY - 1, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#111";
+      ctx.beginPath();
+      ctx.arc(-5, headY - 1, 1.4, 0, Math.PI * 2);
+      ctx.arc(5, headY - 1, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // High eyebrows of disbelief
+      ctx.strokeStyle = "#495057";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-5, headY - 8, 4.5, 1.1 * Math.PI, 1.9 * Math.PI);
+      ctx.arc(5, headY - 8, 4.5, 1.1 * Math.PI, 1.9 * Math.PI);
+      ctx.stroke();
+
+      // Askew Spectacles
+      ctx.strokeStyle = "#222";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-11, headY - 6, 9, 8);
+      ctx.strokeRect(2, headY - 4, 9, 8);
+      ctx.beginPath(); ctx.moveTo(-2, headY - 2); ctx.lineTo(2, headY - 1); ctx.stroke();
+
+      // Big bushy grey mustache
+      ctx.fillStyle = "#495057";
+      roundRect(ctx, -8, headY + 4, 16, 5, 2, true, false);
+
+      // Open flabbergasted mouth
+      ctx.fillStyle = "#49111C";
+      ctx.beginPath();
+      ctx.ellipse(0, headY + 10, 4, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Shrewd, judgmental marriage advice expressions
+      ctx.fillStyle = "#FFF";
+      ctx.beginPath();
+      ctx.ellipse(-5, headY - 1, 3.2, 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(5, headY - 1, 3.2, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#264653";
+      ctx.beginPath();
+      ctx.arc(-5, headY - 1, 1.4, 0, Math.PI * 2);
+      ctx.arc(5, headY - 1, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Thick judgmental eyebrows drawn down in middle
+      ctx.strokeStyle = (variant === 0) ? "#343A40" : "#6C757D";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-9, headY - 7); ctx.lineTo(-2, headY - 5);
+      ctx.moveTo(2, headY - 5); ctx.lineTo(9, headY - 7);
+      ctx.stroke();
+
+      // Reading Spectacles with subtle glass glare
+      ctx.strokeStyle = (variant === 0) ? "#111116" : "#B8860B"; // Black or Gold wireframe
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(-10, headY - 5, 9, 7);
+      ctx.strokeRect(1, headY - 5, 9, 7);
+      // Bridge over nose
+      ctx.beginPath();
+      ctx.moveTo(-1, headY - 2); ctx.lineTo(1, headY - 2);
+      ctx.stroke();
+      // Glare reflection on glass
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-8, headY - 4); ctx.lineTo(-4, headY);
+      ctx.moveTo(3, headY - 4); ctx.lineTo(7, headY);
+      ctx.stroke();
+
+      // Defined nose bridge & nostrils
+      ctx.strokeStyle = "#9C6644";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, headY - 2); ctx.lineTo(1, headY + 3); ctx.lineTo(-2, headY + 4);
+      ctx.stroke();
+
+      // Full Indian Uncle Mustache
+      if (variant === 0) {
+        // Classic thick salt-and-pepper Walrus/Chevron mustache
+        ctx.fillStyle = "#2B2D42";
+        roundRect(ctx, -9, headY + 4, 18, 5, 2, true, false);
+        // Salt-and-pepper streaks
+        ctx.fillStyle = "#ADB5BD";
+        ctx.fillRect(-7, headY + 5, 3, 2);
+        ctx.fillRect(4, headY + 5, 3, 2);
+      } else {
+        // Trimmed grey French beard & mustache
+        ctx.fillStyle = "#495057";
+        roundRect(ctx, -8, headY + 4, 16, 4, 2, true, false);
+        // Chin goatee beard
+        ctx.beginPath();
+        ctx.arc(0, headY + 11, 3.5, 0, Math.PI);
+        ctx.fill();
+      }
+
+      // Stern pursed or lecturing mouth
+      ctx.strokeStyle = "#5C1D24";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-4, headY + 10);
+      ctx.lineTo(4, headY + 10);
+      ctx.stroke();
+    }
+
+    // 6. MATURE GREYING HAIR
+    if (variant === 0) {
+      // Receding hairline with salt-and-pepper parted hair
+      ctx.fillStyle = "#495057";
+      ctx.beginPath();
+      ctx.arc(0, headY - 6, 14.5, Math.PI * 0.9, Math.PI * 2.1);
+      ctx.fill();
+      // Sideburns
+      ctx.fillRect(-14, headY - 5, 2.5, 8);
+      ctx.fillRect(11.5, headY - 5, 2.5, 8);
+      // Silver hair streaks
+      ctx.fillStyle = "#CED4DA";
+      ctx.beginPath();
+      ctx.arc(-5, headY - 12, 5, 1.2 * Math.PI, 1.8 * Math.PI);
+      ctx.fill();
+    } else {
+      // Elder with bald crown & neat silver/grey side ring
+      ctx.fillStyle = "#6C757D";
+      ctx.beginPath();
+      ctx.ellipse(-12, headY - 2, 4, 9, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(12, headY - 2, 4, 9, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Back fringe
+      ctx.beginPath();
+      ctx.arc(0, headY - 6, 14, 0.9 * Math.PI, 0.1 * Math.PI);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // --- 5. THE FOUR PERSON-OBSTACLES DRAWING ---
+  function drawPersonObstacle(ctx, npc, scale, animTime) {
+    ctx.save();
+    ctx.scale(scale, scale);
+
+    // Ground shadow
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 30, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const isSilenced = npc.isSilenced;
+    const walkBob = Math.sin(animTime * 8) * 3;
+
+    switch(npc.personType) {
+      case 'drunk':
+        drawGundaObstacle(ctx, npc, walkBob, animTime);
+        break;
+
+      case 'aunties':
+        // 2. THE GOSSIP AUNTIES (Two aunties huddling)
+        // Aunty 1 (Left - Magenta Saree)
+        ctx.save();
+        ctx.translate(-16, 0);
+        ctx.fillStyle = "#7209B7"; // Saree pleats
+        roundRect(ctx, -16, -58 + walkBob, 32, 60, 8, true, false);
+        ctx.fillStyle = "#F72585"; // Saree Pallu
+        ctx.beginPath();
+        ctx.moveTo(-16, -58 + walkBob);
+        ctx.lineTo(16, -40 + walkBob);
+        ctx.lineTo(14, -10);
+        ctx.lineTo(-14, -10);
+        ctx.closePath();
+        ctx.fill();
+        // Head with bindi
+        ctx.fillStyle = "#DDBEA9";
+        ctx.beginPath();
+        ctx.arc(0, -68 + walkBob, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1E1E24"; // Hair bun
+        ctx.beginPath();
+        ctx.arc(0, -71 + walkBob, 13, 0, Math.PI * 2);
+        ctx.arc(-8, -74 + walkBob, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#D90429"; // Red bindi
+        ctx.beginPath();
+        ctx.arc(3, -68 + walkBob, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Aunty 2 (Right - Yellow & Gold Saree)
+        ctx.save();
+        ctx.translate(16, 0);
+        ctx.fillStyle = "#F77F00";
+        roundRect(ctx, -16, -58 - walkBob, 32, 60, 8, true, false);
+        ctx.fillStyle = "#FCBF49";
+        ctx.beginPath();
+        ctx.moveTo(16, -58 - walkBob);
+        ctx.lineTo(-16, -40 - walkBob);
+        ctx.lineTo(-14, -10);
+        ctx.lineTo(14, -10);
+        ctx.closePath();
+        ctx.fill();
+        // Head
+        ctx.fillStyle = "#DDBEA9";
+        ctx.beginPath();
+        ctx.arc(0, -68 - walkBob, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1E1E24";
+        ctx.beginPath();
+        ctx.arc(0, -71 - walkBob, 13, 0, Math.PI * 2);
+        ctx.arc(8, -74 - walkBob, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#D90429";
+        ctx.beginPath();
+        ctx.arc(-3, -68 - walkBob, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Whispering heads animation or tell "..."
+        if (npc.whisperTimer !== undefined && npc.whisperTimer < 1.0) {
+          // Tell animation: "..." bubble
+          ctx.fillStyle = "#FFF";
+          roundRect(ctx, -18, -106, 36, 20, 6, true, false);
+          ctx.fillStyle = "#333";
+          ctx.beginPath();
+          ctx.arc(-8, -96, 2.5, 0, Math.PI * 2);
+          ctx.arc(0, -96, 2.5, 0, Math.PI * 2);
+          ctx.arc(8, -96, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+
+      case 'uncle':
+        drawUncleObstacle(ctx, npc, walkBob, animTime);
+        break;
+
+      case 'dress_aunty':
+        // 4. THE DRESS-CODE AUNTY
+        // Big Saree + flowing red/orange dupatta swept across lane
+        ctx.fillStyle = "#1D3557"; // Blouse/Saree
+        roundRect(ctx, -18, -62 + walkBob, 36, 62, 8, true, false);
+
+        // Stern hands on hips pose
+        ctx.fillStyle = "#E0A96D";
+        ctx.beginPath();
+        ctx.ellipse(-20, -42 + walkBob, 6, 12, 0.4, 0, Math.PI * 2);
+        ctx.ellipse(20, -42 + walkBob, 6, 12, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wagging finger on right hand!
+        const wag = Math.sin(animTime * 14) * 6;
+        ctx.strokeStyle = "#E0A96D";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(22, -42 + walkBob);
+        ctx.lineTo(28 + wag, -56 + walkBob);
+        ctx.stroke();
+
+        // Long billowing Dupatta
+        ctx.fillStyle = "#E63946";
+        ctx.beginPath();
+        ctx.moveTo(-14, -58 + walkBob);
+        ctx.quadraticCurveTo(-45, -50 + Math.sin(animTime * 6) * 8, -65, -45);
+        ctx.lineTo(-65, -28);
+        ctx.quadraticCurveTo(-40, -35, -14, -40);
+        ctx.closePath();
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = "#E0A96D";
+        ctx.beginPath();
+        ctx.arc(0, -72 + walkBob, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair & stern frown
+        ctx.fillStyle = "#2B2D42";
+        ctx.beginPath();
+        ctx.arc(0, -75 + walkBob, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Red bindi
+        ctx.fillStyle = "#D90429";
+        ctx.beginPath();
+        ctx.arc(0, -73 + walkBob, 3, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+    }
+
+    ctx.restore();
+  }
+
+  // --- 6. SPEECH BUBBLE DRAWING ---
+  function drawSpeechBubble(ctx, x, y, text, speakerName, scale, typewriterProgress, personType) {
+    if (!text) return;
+    const displayedText = text.substring(0, Math.floor(text.length * typewriterProgress));
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const fontSize = 13;
+    ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+
+    // Calculate wrapped text lines
+    const maxBubbleWidth = 260;
+    const words = displayedText.split(' ');
+    const lines = [];
+    let curLine = words[0] || '';
+
+    for (let i = 1; i < words.length; i++) {
+      const testLine = curLine + ' ' + words[i];
+      if (ctx.measureText(testLine).width > maxBubbleWidth - 24) {
+        lines.push(curLine);
+        curLine = words[i];
+      } else {
+        curLine = testLine;
+      }
+    }
+    lines.push(curLine);
+
+    const bubbleWidth = Math.min(maxBubbleWidth, Math.max(130, ctx.measureText(displayedText).width + 30));
+    const bubbleHeight = 24 + lines.length * (fontSize + 5);
+
+    // Bubble body (clean frosted white/cream with dark border)
+    ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+    ctx.strokeStyle = "#1E1E24";
+    ctx.lineWidth = 2.5;
+
+    roundRect(ctx, -bubbleWidth / 2, -bubbleHeight, bubbleWidth, bubbleHeight, 10, true, true);
+
+    // Attached Problem-Tag Chip (Icon + Title)
+    const probData = window.GT_DIALOGUES && window.GT_DIALOGUES.problems && window.GT_DIALOGUES.problems[personType];
+    if (probData) {
+      const chipText = `${probData.icon} ${probData.title}`;
+      ctx.font = "bold 9px system-ui, sans-serif";
+      const chipW = ctx.measureText(chipText).width + 12;
+      const chipH = 16;
+      ctx.fillStyle = (personType === 'drunk') ? "#E63946" : (personType === 'aunties' ? "#E76F51" : (personType === 'uncle' ? "#457B9D" : "#9B5DE5"));
+      roundRect(ctx, -bubbleWidth / 2 + 10, -bubbleHeight - 9, chipW, chipH, 8, true, false);
+      ctx.fillStyle = "#FFF";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(chipText, -bubbleWidth / 2 + 16, -bubbleHeight - 1);
+      ctx.textBaseline = "alphabetic";
+    }
+
+    // Tail pointing down to NPC head
+    ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+    ctx.beginPath();
+    ctx.moveTo(-8, 0);
+    ctx.lineTo(0, 10);
+    ctx.lineTo(8, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-8, 0);
+    ctx.lineTo(0, 10);
+    ctx.lineTo(8, 0);
+    ctx.stroke();
+
+    // Speaker Name Tag
+    if (speakerName) {
+      ctx.fillStyle = "#E76F51";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(speakerName.toUpperCase(), -bubbleWidth / 2 + 12, -bubbleHeight + 14);
+    }
+
+    // Typewriter Text lines
+    ctx.fillStyle = "#111827";
+    ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+    ctx.textAlign = "left";
+    for (let l = 0; l < lines.length; l++) {
+      ctx.fillText(lines[l], -bubbleWidth / 2 + 12, -bubbleHeight + 30 + l * (fontSize + 5));
+    }
+
+    ctx.restore();
+  }
+
+  // --- 7. SPECIAL EFFECTS (Soundwave, Near Miss, Glitch) ---
+  function drawSpeakUpWave(ctx, x, y, radius, alpha) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 209, 102, ${alpha})`;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(72, 202, 228, ${alpha * 0.7})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 0.85, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawNearMissText(ctx, x, y, alpha) {
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 215, 0, ${alpha})`;
+    ctx.strokeStyle = `rgba(0, 0, 0, ${alpha})`;
+    ctx.lineWidth = 3;
+    ctx.font = "900 20px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.strokeText("NEAR MISS! +150", x, y);
+    ctx.fillText("NEAR MISS! +150", x, y);
+    ctx.restore();
+  }
+
+  function drawVignette(ctx, width, height, intensity) {
+    if (intensity <= 0) return;
+    const vigGrad = ctx.createRadialGradient(width / 2, height / 2, width * 0.35, width / 2, height / 2, width * 0.85);
+    vigGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vigGrad.addColorStop(1, `rgba(180, 0, 0, ${Math.min(0.8, intensity)})`);
+    ctx.fillStyle = vigGrad;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function drawGlitchWipe(ctx, width, height, progress, softFade) {
+    ctx.save();
+    if (softFade) {
+      // Soft gentle crossfade without flashing or RGB slices
+      const fadeAlpha = Math.sin(progress * Math.PI) * 0.85;
+      ctx.fillStyle = `rgba(18, 14, 28, ${fadeAlpha})`;
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = `rgba(255, 209, 102, ${fadeAlpha})`;
+      ctx.font = "bold 24px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("DAY PROGRESSION", width / 2, height / 2);
+    } else {
+      // VHS scanlines and RGB slice split
+      const sliceCount = 18;
+      const sliceH = height / sliceCount;
+      for (let s = 0; s < sliceCount; s++) {
+        const offset = (Math.sin(s * 3.4 + progress * 20) * 28) * Math.sin(progress * Math.PI);
+        ctx.fillStyle = `rgba(${s % 2 === 0 ? '255, 0, 100' : '0, 255, 200'}, 0.25)`;
+        ctx.fillRect(offset, s * sliceH, width, sliceH);
+      }
+      // Rewind bar
+      ctx.fillStyle = `rgba(0, 0, 0, ${Math.sin(progress * Math.PI) * 0.85})`;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = "#FFF";
+      ctx.font = "bold 28px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("<< REWIND <<", width / 2, height / 2);
+    }
+    ctx.restore();
+  }
+
+  return {
+    drawSky: drawSky,
+    drawRoad: drawRoad,
+    drawRoadsideProps: drawRoadsideProps,
+    drawPlayer: drawPlayer,
+    drawStreetObstacle: drawStreetObstacle,
+    drawPickup: drawPickup,
+    drawPersonObstacle: drawPersonObstacle,
+    drawSpeechBubble: drawSpeechBubble,
+    drawSpeakUpWave: drawSpeakUpWave,
+    drawNearMissText: drawNearMissText,
+    drawVignette: drawVignette,
+    drawGlitchWipe: drawGlitchWipe,
+    drawBoostHUDTimer: drawBoostHUDTimer
+  };
+})();

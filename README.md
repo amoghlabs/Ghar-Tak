@@ -2,7 +2,7 @@
 
 > **Theme:** LOOP  
 > **Tagline:** *Same street. Same words. Every day.*  
-> A college girl walks home through a crowded Indian street. Dodging harassment, gossip, and societal judgment, she gathers courage, learns to **SPEAK UP**, and breaks the daily loop once and for all.
+> Walk a college student home through a crowded Indian street. Dodge harassment and social pressure, collect Courage, and speak up. Unlock all four Voices, then reach home to break the loop.
 
 ---
 
