@@ -41,7 +41,7 @@
 - Runs offline via `file:///` protocol (just double click `index.html`) or inside an iframe embed on itch.io.
 - **Canvas 2D Pseudo-3D Engine**: 3 lanes, vanishing point perspective math ($scale = 0.25 + 0.75 \times t$, $y = \text{lerp}(horizonY, playerY, t^{1.4})$).
 - **Web Audio API**: Generates the sound effects, street ambience, and four-layer music track in the browser.
-- **Dialogue**: Uses the browser's speech voices when available, with synthesized tones as a fallback. No recorded dialogue is bundled.
+- **Dialogue**: Bundled Hindi WAV clips generated with DviTTS-Nano play by default. Browser SpeechSynthesis remains as the backup; set `VOICE_MODE` to `system` in `src/config.js` to restore it, or set it back to `clips` to use the new voices.
 
 ---
 

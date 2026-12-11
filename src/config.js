@@ -8,6 +8,7 @@ window.GT_CONFIG = {
   CANVAS_WIDTH: 540,
   CANVAS_HEIGHT: 960,
   TARGET_FPS: 60,
+  VOICE_MODE: 'clips', // Set to 'system' to restore the previous browser speech voices.
 
   // Road Perspective & Projection Math
   HORIZON_Y: 300,        // Y position of horizon

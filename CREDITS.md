@@ -12,7 +12,7 @@ Created for the game jam theme: **LOOP**
 |---|---|---|
 | Game Engine | JavaScript and the HTML Canvas 2D API. No game framework is used. | Original work — All rights reserved by the development team. |
 | Web Audio | Music and sound effects use the browser's Web Audio API. | Original work — No third-party audio library used. |
-| Voice & Dialogue | Spoken through the browser's built-in Speech Synthesis voices, with synthesized tones as a fallback. No voice recordings are bundled. | Web Speech API — W3C Community Specification. |
+| Voice & Dialogue | Bundled Hindi WAV clips generated with DviTTS-Nano. Browser speech and synthesized tones remain as fallbacks. | DviTTS-Nano — Apache 2.0; see audio credits below. |
 
 ---
 
@@ -41,8 +41,8 @@ Created for the game jam theme: **LOOP**
 |---|---|---|
 | Music | A Web Audio step sequencer creates the music in the browser. Tempo and instruments change with the game. | Original work — All rights reserved by the development team. |
 | Sound Effects | Footsteps, heartbeat, pickups, jumps, slides, and impacts are synthesized in the browser with Web Audio. | Original work — No external SFX library used. |
-| Dialogue Voice Lines | Spoken through the browser's Speech Synthesis voices. No audio clips are bundled. | Web Speech API — W3C Community Specification. |
-| `assets/audio/` directory | Reserved for optional `.mp3` replacements. It currently contains a README placeholder only. | N/A — No bundled audio files. |
+| Dialogue Voice Lines | 29 Hindi WAV clips generated from the game's existing dialogue using DviTTS-Nano's Ananya, Kavya, Arjun, and Rohan presets. Clips retain the model's AudioSeal provenance mark. | [DviTTS-Nano — Apache 2.0](https://huggingface.co/prakharkhatri/dvitts-nano). Preset source voices are from [Rasa](https://huggingface.co/datasets/ai4bharat/Rasa) and [IndicVoices-R](https://huggingface.co/datasets/ai4bharat/indicvoices_r), under CC BY 4.0. |
+| `assets/audio/` directory | Contains the bundled dialogue clips. Set `VOICE_MODE` to `system` in `src/config.js` to restore browser speech synthesis. | Generated output; see DviTTS-Nano attribution above. |
 
 ---
 
@@ -71,4 +71,4 @@ Created for the game jam theme: **LOOP**
 
 ---
 
-> The game includes no third-party image files, audio clips, or JavaScript libraries. Music and sound effects are created by the game in the browser.
+> The game includes no third-party image files or JavaScript libraries. Dialogue clips are generated with DviTTS-Nano; music and sound effects are created by the game in the browser.

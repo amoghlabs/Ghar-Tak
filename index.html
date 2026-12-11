@@ -589,8 +589,8 @@
               </div>
               <div class="credits-item">
                 <div class="credits-name">Voice &amp; Dialogue System</div>
-                <div class="credits-detail">Character dialogue delivered via native <em>Web Speech API</em> (SpeechSynthesis) using system-installed voices. Falls back to procedural blip-talk tones.</div>
-                <div class="credits-license">Web Speech API &mdash; W3C Community Specification. System voices are provided by the user's OS and browser; no third-party voice assets bundled.</div>
+                <div class="credits-detail">Character dialogue uses bundled Hindi WAV clips generated from the game's original lines. Browser speech remains available as a fallback or restore option.</div>
+                <div class="credits-license"><a href="https://huggingface.co/prakharkhatri/dvitts-nano" target="_blank" rel="noopener">DviTTS-Nano, Apache 2.0</a>. Preset source voices: <a href="https://huggingface.co/datasets/ai4bharat/Rasa" target="_blank" rel="noopener">Rasa</a> and <a href="https://huggingface.co/datasets/ai4bharat/indicvoices_r" target="_blank" rel="noopener">IndicVoices-R</a> (CC BY 4.0). Clips retain an AudioSeal provenance mark.</div>
               </div>
             </div>
 
@@ -641,13 +641,13 @@
               </div>
               <div class="credits-item">
                 <div class="credits-name">Dialogue Voice Lines</div>
-                <div class="credits-detail">Character dialogues are spoken via the browser's built-in <em>SpeechSynthesis</em> API. The voice is determined by the language/pitch preset and the system voices installed on the player's device. No audio clips are bundled.</div>
-                <div class="credits-license">Web Speech API &mdash; W3C Community Specification. System voices are the user's property.</div>
+                <div class="credits-detail">Twenty-nine bundled Hindi WAV clips use four DviTTS-Nano preset voices: Ananya, Kavya, Arjun, and Rohan. Browser SpeechSynthesis remains available as a backup.</div>
+                <div class="credits-license">DviTTS-Nano &mdash; Apache 2.0. The output retains the model's AudioSeal provenance mark.</div>
               </div>
               <div class="credits-item">
                 <div class="credits-name">Audio assets/audio/ directory</div>
-                <div class="credits-detail">The <code>assets/audio/</code> directory is reserved for optional drop-in <code>.mp3</code> replacements. No audio files are currently bundled. The directory contains only a <code>README.md</code> placeholder.</div>
-                <div class="credits-license">N/A &mdash; No bundled audio files.</div>
+                <div class="credits-detail">Contains the game's dialogue WAV files. Set <code>VOICE_MODE</code> to <code>system</code> in <code>src/config.js</code> to switch back to browser speech.</div>
+                <div class="credits-license">See the DviTTS-Nano and source-voice attribution above.</div>
               </div>
             </div>
 

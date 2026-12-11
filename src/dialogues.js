@@ -2,14 +2,14 @@
  * GHAR TAK — Dialogues & Voice Lines
  * Structured repository of all NPC dialogue, subtitles, and Hindi TTS strings.
  * Every line has:
- *  - id: Unique audio key for assets/audio/<id>.mp3
+ *  - id: Unique audio key for assets/audio/<id>.wav
  *  - text: Hinglish text displayed in the speech bubble
- *  - tts: Devanagari text for Web SpeechSynthesis (hi-IN pronunciation)
+ *  - tts: Devanagari text used for the spoken line (hi-IN pronunciation)
  *  - sub: English subtitle displayed in the subtitle bar
  */
 
 window.GT_DIALOGUES = {
-  // Keep character differences subtle so the same system voice sounds conversational.
+  // Previous browser speech presets, kept for fallback and restore mode.
   VOICE_PRESETS: {
     girl: { pitch: 1.02, rate: 0.98, lang: 'hi-IN', blipPitch: 440 },
     friend: { pitch: 1.05, rate: 1.0, lang: 'hi-IN', blipPitch: 460 },

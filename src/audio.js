@@ -5,7 +5,7 @@
  *  - Dynamic multi-layer procedural music loop (Drum -> Bass -> Melody -> Tension)
  *  - Spatial StereoPannerNode (-0.7 to +0.7) & distance attenuation for approaching NPCs
  *  - Audio ducking (music ducks 40% when voice plays)
- *  - 3-tier Voice Fallback Chain: Recorded audio -> SpeechSynthesis (hi-IN) -> Synthesized Blip-talk
+ *  - 3-tier Voice Fallback Chain: Bundled clips -> SpeechSynthesis (hi-IN) -> Synthesized Blip-talk
  *  - Full procedural synthesizer fallbacks for all SFX, loops, and stings
  */
 
@@ -671,6 +671,8 @@ window.GT_AUDIO = (function() {
     duckMusic(true);
     isVoiceSpeaking = true;
 
+    let testAudio = null;
+
     function finishVoice() {
       if (activeVoiceAudio === testAudio) activeVoiceAudio = null;
       duckMusic(false);
@@ -694,8 +696,9 @@ window.GT_AUDIO = (function() {
 
     const audioKey = dialogueObj.id;
 
-    // Fast-path: if audio asset is cached as missing, skip directly to speech synthesis / blip-talk
-    if (audioAssetCache[audioKey] === false) {
+    // The previous system voices remain available as a restore mode and as a fallback.
+    const voiceMode = window.GT_CONFIG && window.GT_CONFIG.VOICE_MODE;
+    if (voiceMode === 'system' || audioAssetCache[audioKey] === false) {
       trySpeechSynthesis(dialogueObj, pan, finishVoice);
       return;
     }
@@ -712,37 +715,35 @@ window.GT_AUDIO = (function() {
       }
       if (testAudio) {
         testAudio.onerror = null;
-        testAudio.oncanplaythrough = null;
+        testAudio.oncanplay = null;
       }
       if (activeVoiceAudio === testAudio) activeVoiceAudio = null;
       audioAssetCache[audioKey] = false;
       trySpeechSynthesis(dialogueObj, pan, finishVoice);
     }
 
-    // Step 1: Try pre-recorded asset in assets/audio/<id>.mp3
-    const testAudio = new Audio();
+    // Step 1: Play the bundled dialogue clip in assets/audio/<id>.wav.
+    testAudio = new Audio();
+    testAudio.preload = 'auto';
     activeVoiceAudio = testAudio;
-    testAudio.src = `assets/audio/${audioKey}.mp3`;
 
-    testAudio.oncanplaythrough = function() {
+    testAudio.oncanplay = function() {
       if (fallbackStarted) return;
       if (fallbackTimer) clearTimeout(fallbackTimer);
       audioAssetCache[audioKey] = true;
-      testAudio.play().then(() => {
-        testAudio.onended = finishVoice;
-      }).catch(() => {
-        runFallback();
-      });
+      testAudio.onended = finishVoice;
+      testAudio.play().catch(runFallback);
     };
 
     testAudio.onerror = function() {
       runFallback();
     };
+    testAudio.src = `assets/audio/${audioKey}.wav`;
 
-    // Timeout fallback if audio file check stalls
+    // Allow enough time for slower mobile connections to load the WAV clip.
     fallbackTimer = setTimeout(() => {
       runFallback();
-    }, 150);
+    }, 5000);
   }
 
   function trySpeechSynthesis(dialogueObj, pan, finishCallback) {
