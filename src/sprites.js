@@ -18,7 +18,7 @@ window.GT_SPRITES = (function() {
   }
 
   // Pre-probe known image keys
-  const ASSET_KEYS = ['player', 'drunk', 'aunties', 'uncle', 'dress_aunty', 'cow', 'auto', 'scooter', 'cart', 'orb', 'chai', 'phone', 'horlicks'];
+  const ASSET_KEYS = ['player', 'drunk', 'aunties', 'uncle', 'dress_aunty', 'auto', 'scooter', 'cart', 'orb', 'chai', 'phone', 'horlicks'];
   ASSET_KEYS.forEach(tryLoadImage);
 
   // Helper: draw rounded rectangle
@@ -772,94 +772,6 @@ window.GT_SPRITES = (function() {
         break;
 
       // LANE BLOCKERS:
-      case 'cow':
-        // Calm street cow with a broad body, visible legs, and a simple halter
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        ctx.beginPath();
-        ctx.ellipse(0, 3, 40, 10, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Tail and legs sit behind the body
-        ctx.strokeStyle = "#b7b8b0";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(-31, -38); ctx.quadraticCurveTo(-42, -34, -39, -21);
-        ctx.stroke();
-        ctx.fillStyle = "#5a4737";
-        ctx.beginPath();
-        ctx.ellipse(-39, -20, 3, 5, -0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#c5c4ba";
-        roundRect(ctx, -24, -23, 7, 23, 3, true, false);
-        roundRect(ctx, -8, -21, 7, 21, 3, true, false);
-        roundRect(ctx, 11, -22, 7, 22, 3, true, false);
-        roundRect(ctx, 23, -24, 7, 24, 3, true, false);
-        ctx.fillStyle = "#5b5147";
-        roundRect(ctx, -25, -3, 8, 4, 1, true, false);
-        roundRect(ctx, -9, -3, 8, 4, 1, true, false);
-        roundRect(ctx, 10, -3, 8, 4, 1, true, false);
-        roundRect(ctx, 22, -3, 8, 4, 1, true, false);
-
-        // Body and shoulders
-        ctx.fillStyle = "#eee9dc";
-        ctx.beginPath();
-        ctx.ellipse(-1, -31, 34, 18, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#d9d6ca";
-        roundRect(ctx, 13, -47, 18, 29, 8, true, false);
-        // Irregular dark coat patches
-        ctx.fillStyle = "#5c5a55";
-        ctx.beginPath();
-        ctx.ellipse(-18, -34, 10, 8, -0.35, 0, Math.PI * 2);
-        ctx.ellipse(2, -24, 8, 6, 0.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Head, ears, horns, eyes, and muzzle
-        ctx.fillStyle = "#eee9dc";
-        ctx.beginPath();
-        ctx.ellipse(29, -46, 13, 13, 0.12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#c9c1b3";
-        ctx.beginPath();
-        ctx.ellipse(17, -48, 8, 4, -0.45, 0, Math.PI * 2);
-        ctx.ellipse(39, -48, 8, 4, 0.45, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#a96f68";
-        ctx.beginPath();
-        ctx.ellipse(17, -48, 4, 2, -0.45, 0, Math.PI * 2);
-        ctx.ellipse(39, -48, 4, 2, 0.45, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#7c6247";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(22, -55); ctx.quadraticCurveTo(17, -63, 15, -60);
-        ctx.moveTo(34, -55); ctx.quadraticCurveTo(39, -63, 42, -59);
-        ctx.stroke();
-        ctx.fillStyle = "#171717";
-        ctx.beginPath();
-        ctx.arc(33, -49, 1.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#e6b3a4";
-        ctx.beginPath();
-        ctx.ellipse(39, -41, 7, 5, 0.15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#6b3c3b";
-        ctx.beginPath();
-        ctx.arc(38, -42, 1, 0, Math.PI * 2);
-        ctx.arc(42, -40, 1, 0, Math.PI * 2);
-        ctx.fill();
-        // Red neck cord and a small brass bell
-        ctx.strokeStyle = "#b14a43";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(15, -30); ctx.quadraticCurveTo(22, -24, 30, -29);
-        ctx.stroke();
-        ctx.fillStyle = "#d5a43a";
-        ctx.beginPath();
-        ctx.arc(24, -25, 3, 0, Math.PI * 2);
-        ctx.fill();
-        break;
-
       case 'auto':
         // Front view of a yellow-and-green auto-rickshaw
         ctx.fillStyle = "rgba(0,0,0,0.32)";

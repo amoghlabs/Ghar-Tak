@@ -20,7 +20,6 @@ window.GT_SPAWNER = (function() {
     { lanes: [null, null, 'banner'], hint: "Press Down/S to Slide" },
     { lanes: ['orb', 'orb', 'orb'] },
     { lanes: ['scooter', null, 'garbage'] },
-    { lanes: [null, 'cow', null] },
     { lanes: ['chai', null, 'orb'] }
   ];
 
@@ -29,7 +28,7 @@ window.GT_SPAWNER = (function() {
     { lanes: [null, 'cart', 'puddle'] },
     { lanes: ['banner', 'banner', null] }, // Jump/slide path
     { lanes: ['puddle', null, 'bricks'] },
-    { lanes: ['cow', 'orb', 'scooter'] },
+    { lanes: ['cart', 'orb', 'scooter'] },
     { lanes: [null, 'phone', null] },
     { lanes: ['wires', 'wires', null] },
     { lanes: ['awning', null, 'auto'] },
@@ -38,10 +37,10 @@ window.GT_SPAWNER = (function() {
 
   const HARD_PATTERNS = [
     { lanes: ['auto', 'cart', null] },
-    { lanes: [null, 'cow', 'auto'] },
+    { lanes: [null, 'scooter', 'auto'] },
     { lanes: ['banner', 'banner', 'banner'] }, // All 3 can be slid under!
     { lanes: ['bricks', 'puddle', 'bricks'] }, // All 3 can be jumped!
-    { lanes: ['scooter', 'banner', 'cow'] },
+    { lanes: ['scooter', 'banner', 'cart'] },
     { lanes: ['cart', 'orb', 'auto'] },
     { lanes: ['wires', null, 'wires'] }
   ];
