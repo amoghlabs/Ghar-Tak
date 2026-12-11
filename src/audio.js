@@ -82,8 +82,18 @@ window.GT_AUDIO = (function() {
 
   function unlock() {
     if (!ctx) init();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().then(() => { isUnlocked = true; });
+    if (window.speechSynthesis && window.speechSynthesis.getVoices) {
+      window.speechSynthesis.getVoices();
+    }
+    if (ctx && ctx.state !== 'running') {
+      try {
+        const resumePromise = ctx.resume();
+        if (resumePromise && resumePromise.then) {
+          resumePromise.then(() => { isUnlocked = ctx.state === 'running'; }).catch(() => {});
+        }
+      } catch(e) {}
+    } else if (ctx) {
+      isUnlocked = true;
     }
   }
 
@@ -440,7 +450,7 @@ window.GT_AUDIO = (function() {
     playNoise(0.3, 0.35, true, pan);
   }
 
-  // --- HEARTBEAT LOOP (at low confidence) ---
+  // --- HEARTBEAT LOOP (at one remaining life) ---
   function setHeartbeat(active) {
     if (active === isHeartbeatRunning) return;
     isHeartbeatRunning = active;
@@ -757,34 +767,55 @@ window.GT_AUDIO = (function() {
         utter.rate = preset.rate;
         utter.lang = preset.lang || 'hi-IN';
 
-        // Check for Hindi voices
+        // Prefer Hindi voices when the browser has loaded them.
         const voices = (window.speechSynthesis.getVoices && window.speechSynthesis.getVoices()) || [];
         const hindiVoice = voices.find(v => v.lang && (v.lang.toLowerCase().includes('hi') || v.lang.toLowerCase().includes('in')));
         if (hindiVoice) utter.voice = hindiVoice;
 
         let finished = false;
+        let speechStarted = false;
+        let startWatchdog = null;
+        let safetyTimer = null;
+        function clearSpeechTimers() {
+          if (startWatchdog) clearTimeout(startWatchdog);
+          if (safetyTimer) clearTimeout(safetyTimer);
+          startWatchdog = null;
+          safetyTimer = null;
+        }
         function done() {
           if (finished) return;
           finished = true;
-          if (safetyTimer) clearTimeout(safetyTimer);
+          clearSpeechTimers();
           activeUtterance = null;
           window._gtActiveUtterance = null;
           if (finishCallback) finishCallback();
         }
 
-        utter.onend = done;
-        utter.onerror = () => {
+        function fallBackToBlip() {
           if (finished) return;
           finished = true;
-          if (safetyTimer) clearTimeout(safetyTimer);
+          clearSpeechTimers();
           activeUtterance = null;
           window._gtActiveUtterance = null;
+          try { window.speechSynthesis.cancel(); } catch(e) {}
           playBlipTalk(dialogueObj.text, preset.blipPitch || 440, pan, finishCallback);
+        }
+
+        utter.onend = done;
+        utter.onstart = () => {
+          speechStarted = true;
+          if (startWatchdog) clearTimeout(startWatchdog);
+          startWatchdog = null;
         };
+        utter.onerror = fallBackToBlip;
 
         const durationEst = Math.max(2500, textToSpeak.length * 90);
-        const safetyTimer = setTimeout(() => {
-          done();
+        startWatchdog = setTimeout(() => {
+          if (!speechStarted) fallBackToBlip();
+        }, 1200);
+        safetyTimer = setTimeout(() => {
+          if (!speechStarted) fallBackToBlip();
+          else done();
         }, durationEst);
 
         window.speechSynthesis.speak(utter);

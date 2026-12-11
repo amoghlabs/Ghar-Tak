@@ -22,10 +22,8 @@ window.GT_GAME = (function() {
   let score = 0;
   let distance = 0;
   let speakUpsUsed = 0;
-  let confidence = 100;
-  let hitsTaken = 0;
+  let lives = 3;
   let courage = 0;
-  let timeSinceLastHit = 0;
   let isInvincibleCheat = false;
   let isEndlessMode = false;
 
@@ -51,13 +49,13 @@ window.GT_GAME = (function() {
   // RUN -> APPROACH -> ARRIVE -> HANDOVER -> SETTLE -> RUN
   let transitionState = 'RUN';
   let transitionTimer = 0;
-  let transitionInitialConfidence = 100;
+  let transitionInitialLives = 3;
   let handoverProgress = 0;
   let stressTestActive = false;
   let stressTransitionsCompleted = 0;
   const stressTargetTransitions = 10;
   let stressFrameSpikes = 0;
-  let stressConfidenceDrops = 0;
+  let stressLifeDrops = 0;
 
   // Problem Stats Encounter / Spoken Tracker (for Recap)
   let runProblemStats = {
@@ -278,10 +276,8 @@ window.GT_GAME = (function() {
     score = 0;
     distance = 0;
     speakUpsUsed = 0;
-    confidence = window.GT_CONFIG.START_CONFIDENCE;
-    hitsTaken = 0;
+    lives = window.GT_CONFIG.START_LIVES;
     courage = 0;
-    timeSinceLastHit = 0;
     routeElapsed = 0;
     routeTotalTime = window.GT_CONFIG.ROUTE_LENGTH_DAY1;
     currentSpeed = window.GT_CONFIG.BASE_SPEED;
@@ -322,6 +318,7 @@ window.GT_GAME = (function() {
     gameState = 'playing';
 
     if (window.GT_AUDIO) {
+      window.GT_AUDIO.unlock();
       window.GT_AUDIO.resumeAudio();
       window.GT_AUDIO.updateMusicDay(currentDay);
       window.GT_AUDIO.startMusic(currentDay);
@@ -464,13 +461,17 @@ window.GT_GAME = (function() {
       ent.y = proj.y;
       ent.scale = proj.scale;
 
-      // Near miss award (dodged right next to obstacle at player depth)
-      if (!ent.isNearMissAwarded && ent.t >= 0.88 && ent.t <= 0.98) {
-        if (Math.abs(ent.lane - player.lane) === 1 && !ent.isHit && ent.type !== 'pickup') {
-          ent.isNearMissAwarded = true;
-          score += 150;
-          nearMissList.push({ x: player.x, y: player.y - 70, alpha: 1.0 });
-        }
+      // Award only when the player passes just outside the actual hitbox.
+      const laneDistance = Math.abs(player.currentLanePos - ent.lane);
+      const isCloseDodge = laneDistance >= config.NEAR_MISS_MIN_LANE_DISTANCE &&
+        laneDistance <= config.NEAR_MISS_MAX_LANE_DISTANCE;
+      if (transitionState === 'RUN' && !ent.isNearMissAwarded &&
+          ent.t >= config.COLLISION_DEPTH_MIN && ent.t <= config.COLLISION_DEPTH_MAX &&
+          isCloseDodge && ent.type !== 'pickup' && !ent.isHit &&
+          player.invincibleTimer <= 0 && player.shieldTimer <= 0 && !isInvincibleCheat) {
+        ent.isNearMissAwarded = true;
+        score += 150;
+        nearMissList.push({ x: player.x, y: player.y - 70, alpha: 1.0 });
       }
 
       // Check collision window (depth t around 0.88 - 0.98)
@@ -487,7 +488,7 @@ window.GT_GAME = (function() {
               score += 100;
               if (window.GT_AUDIO) window.GT_AUDIO.sfxOrbPickup();
             } else if (ent.subType === 'chai') {
-              confidence = Math.min(config.MAX_CONFIDENCE, confidence + config.CHAI_HEAL);
+              lives = Math.min(config.MAX_LIVES, lives + config.CHAI_LIFE_RESTORE);
               score += 200;
               if (window.GT_AUDIO) window.GT_AUDIO.sfxChai();
             } else if (ent.subType === 'phone') {
@@ -558,17 +559,12 @@ window.GT_GAME = (function() {
 
     const config = window.GT_CONFIG;
 
-    // Apply damage
+    // Lose one heart per hit.
     const isPerson = (ent.type === 'person');
-    const damage = isPerson ? config.DAMAGE_PERSON_OBSTACLE : config.DAMAGE_STREET_OBSTACLE;
-    hitsTaken++;
-    if (hitsTaken >= config.MAX_RUN_HITS) {
-      confidence = 0;
-    } else {
-      confidence = Math.max(0, confidence - damage);
-      window.GT_UI.showHint('ONE HIT LEFT', 2.5);
+    lives = Math.max(0, lives - 1);
+    if (lives > 0) {
+      window.GT_UI.showHint(lives === 1 ? 'ONE HEART LEFT' : `${lives} HEARTS LEFT`, 2.5);
     }
-    timeSinceLastHit = 0;
     player.invincibleTimer = config.INVINCIBLE_DURATION;
 
     // Shake & Sound
@@ -585,7 +581,7 @@ window.GT_GAME = (function() {
     }
 
     // Check Game Over
-    if (hitsTaken >= config.MAX_RUN_HITS || confidence <= 0) {
+    if (lives <= 0) {
       triggerGameOver();
     }
   }
@@ -696,7 +692,7 @@ window.GT_GAME = (function() {
       // Approaching the gate (~3s before end of route)
       if (routeElapsed >= routeTotalTime - transConf.APPROACH_TIME) {
         transitionState = 'APPROACH';
-        transitionInitialConfidence = confidence;
+        transitionInitialLives = lives;
         window.GT_SPAWNER.setHazardSpawning(false);
         window.GT_SPAWNER.clearQueue();
       }
@@ -720,7 +716,7 @@ window.GT_GAME = (function() {
         // Enter ARRIVE state (~1s)
         transitionState = 'ARRIVE';
         transitionTimer = transConf.ARRIVE_DURATION;
-        transitionInitialConfidence = confidence;
+        transitionInitialLives = lives;
         player.transitionShimmer = true;
 
         if (window.GT_AUDIO) {
@@ -785,20 +781,20 @@ window.GT_GAME = (function() {
 
         if (stressTestActive) {
           stressTransitionsCompleted++;
-          console.log(`[STRESS TEST] Transition ${stressTransitionsCompleted}/${stressTargetTransitions} OK! Spikes: ${stressFrameSpikes}, Drops: ${stressConfidenceDrops}`);
+          console.log(`[STRESS TEST] Transition ${stressTransitionsCompleted}/${stressTargetTransitions} OK! Spikes: ${stressFrameSpikes}, Life drops: ${stressLifeDrops}`);
           if (stressTransitionsCompleted >= stressTargetTransitions) {
-            console.log(`%c[STRESS TEST COMPLETE] Executed 10/10 route transitions; confidence stayed stable.`, "color: #00FF00; font-weight: bold; font-size: 14px;");
+            console.log(`%c[STRESS TEST COMPLETE] Executed 10/10 route transitions; lives stayed stable.`, "color: #00FF00; font-weight: bold; font-size: 14px;");
             window.GT_UI.showHint("STRESS TEST COMPLETE: 10/10 route transitions.", 5);
           }
         }
       }
     }
 
-    // Health assertion: Confidence must NEVER drop during transitions!
-    if (transitionState !== 'RUN' && confidence < transitionInitialConfidence) {
-      stressConfidenceDrops++;
-      console.error(`[CRITICAL] Confidence dropped during transition in state ${transitionState}! Enforcing protection.`);
-      confidence = transitionInitialConfidence;
+    // Life assertion: lives must never drop during route transitions.
+    if (transitionState !== 'RUN' && lives < transitionInitialLives) {
+      stressLifeDrops++;
+      console.error(`[CRITICAL] A life was lost during transition state ${transitionState}! Enforcing protection.`);
+      lives = transitionInitialLives;
     }
   }
 
@@ -906,7 +902,7 @@ window.GT_GAME = (function() {
     }
     if (k === 'KeyI') {
       isInvincibleCheat = !isInvincibleCheat;
-      confidence = 100;
+      lives = window.GT_CONFIG.MAX_LIVES;
       window.GT_UI.showHint(`DEBUG: Invincibility = ${isInvincibleCheat} [I]`, 2);
     }
     if (k === 'KeyC') {
@@ -980,15 +976,8 @@ window.GT_GAME = (function() {
       const scoreMult = (horlicksActive && window.GT_CONFIG.POWERUPS.horlicks.scoreMultiplier) || 1.0;
       score += effectiveSpeed * 10 * dt * scoreMult;
 
-      // 2. Health regen (after 8s without hit)
-      timeSinceLastHit += dt;
-      if (timeSinceLastHit >= window.GT_CONFIG.REGEN_DELAY && confidence < window.GT_CONFIG.MAX_CONFIDENCE) {
-        confidence = Math.min(window.GT_CONFIG.MAX_CONFIDENCE, confidence + window.GT_CONFIG.REGEN_RATE * dt);
-      }
-
-      // 3. Heartbeat sound & low health vignette
-      const isLowConfidence = (confidence <= window.GT_CONFIG.LOW_CONFIDENCE_THRESHOLD);
-      if (window.GT_AUDIO) window.GT_AUDIO.setHeartbeat(isLowConfidence);
+      // 2. Heartbeat sound & vignette when only one heart remains
+      if (window.GT_AUDIO) window.GT_AUDIO.setHeartbeat(lives === 1);
 
       // 4. Update route progression
       updateRoute(dt);
@@ -1010,7 +999,8 @@ window.GT_GAME = (function() {
 
       // 8. Update HUD
       window.GT_UI.updateHUD({
-        confidence: confidence,
+        lives: lives,
+        maxLives: window.GT_CONFIG.MAX_LIVES,
         courage: courage,
         day: currentDay,
         routeDistance: routeElapsed,
@@ -1137,9 +1127,9 @@ window.GT_GAME = (function() {
       if (item.alpha <= 0) nearMissList.splice(nm, 1);
     }
 
-    // 8. Low Confidence Vignette
-    if (confidence <= window.GT_CONFIG.LOW_CONFIDENCE_THRESHOLD) {
-      const intensity = (1 - (confidence / window.GT_CONFIG.LOW_CONFIDENCE_THRESHOLD)) * 0.7;
+    // 8. Low-lives Vignette
+    if (lives === 1) {
+      const intensity = 0.24 + (Math.sin(animTime * 5) + 1) * 0.08;
       window.GT_SPRITES.drawVignette(ctx, w, h, intensity);
     }
 
@@ -1166,8 +1156,8 @@ window.GT_GAME = (function() {
       ctx.fillText(`Lane: ${player.lane} (pos: ${player.currentLanePos.toFixed(2)})`, 16, 42);
       ctx.fillText(`Day: ${currentDay} | Spd: ${effectiveSpeed.toFixed(2)}`, 16, 58);
       if (stressTestActive) {
-        ctx.fillStyle = stressConfidenceDrops > 0 ? "#FF5555" : "#FFFF00";
-        ctx.fillText(`STRESS: ${stressTransitionsCompleted}/${stressTargetTransitions} | Spk:${stressFrameSpikes} Drp:${stressConfidenceDrops}`, 16, 74);
+        ctx.fillStyle = stressLifeDrops > 0 ? "#FF5555" : "#FFFF00";
+        ctx.fillText(`STRESS: ${stressTransitionsCompleted}/${stressTargetTransitions} | Spk:${stressFrameSpikes} Drp:${stressLifeDrops}`, 16, 74);
       } else {
         ctx.fillText(`[T]Trans [H]Horlicks [G]Gunda [U]Uncle`, 16, 74);
       }

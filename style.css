@@ -21,7 +21,11 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: none; /* Prevent pinch-zoom / pull-to-refresh on mobile */
+}
+
+body {
+  height: 100vh;
+  height: 100dvh;
 }
 
 /* Ambient desktop backdrop: Indian street dusk gradient with subtle patterns */
@@ -42,8 +46,9 @@ body::before {
   position: relative;
   width: 100vw;
   height: 100vh;
-  max-width: calc(100vh * (540 / 960));
-  max-height: calc(100vw * (960 / 540));
+  height: 100dvh;
+  max-width: min(100vw, calc(100vh * (540 / 960)));
+  max-height: min(100vh, calc(100vw * (960 / 540)));
   aspect-ratio: 540 / 960;
   display: flex;
   align-items: center;
@@ -52,6 +57,10 @@ body::before {
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), 0 0 100px rgba(230, 57, 70, 0.15);
   border-radius: 8px;
   overflow: hidden;
+  width: min(100vw, calc(100dvh * (540 / 960)));
+  height: min(100dvh, calc(100vw * (960 / 540)));
+  max-width: none;
+  max-height: none;
 }
 
 #game-container {
@@ -65,6 +74,7 @@ body::before {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
 }
 
 /* UI Overlays & Screen Layers */
@@ -97,6 +107,11 @@ body::before {
   backdrop-filter: blur(8px);
   padding: 24px;
   text-align: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 /* Typography & Titles */
@@ -177,6 +192,7 @@ body::before {
    ======================================================== */
 #screen-hud {
   pointer-events: none; /* Let clicks fall through except buttons */
+  touch-action: none;
 }
 
 .hud-top-bar {
@@ -200,39 +216,17 @@ body::before {
   backdrop-filter: blur(4px);
 }
 
-.confidence-container {
-  flex: 1;
-  max-width: 160px;
+.lives-container {
+  flex: 0 0 auto;
+  padding: 5px 10px;
 }
 
-.bar-track {
-  width: 100%;
-  height: 14px;
-  background: rgba(0, 0, 0, 0.5);
-  border-radius: 7px;
-  overflow: hidden;
-  margin: 0 6px;
-}
-
-.bar-fill {
-  height: 100%;
-  width: 100%;
-  transition: width 0.2s ease, background-color 0.2s ease;
-}
-
-#hud-confidence-fill {
-  background-color: #2A9D8F;
-}
-
-.hud-icon {
-  font-size: 14px;
-}
-
-.hud-val-text {
-  font-size: 12px;
-  font-weight: 800;
-  min-width: 34px;
-  text-align: right;
+.hud-lives {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: 1px;
 }
 
 .hud-day-badge {
@@ -522,7 +516,7 @@ body::before {
   border-radius: 16px;
   padding: 24px;
   max-width: 420px;
-  width: 100%;
+  width: auto;
   text-align: center;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85);
 }
@@ -637,6 +631,7 @@ body::before {
 .about-card-box {
   max-width: 480px;
   max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
   text-align: left;
   padding: 22px;
@@ -830,6 +825,7 @@ body::before {
   width: 100%;
   max-width: 480px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-x: hidden;
   overflow-y: auto;
   text-align: left;
@@ -908,7 +904,12 @@ body::before {
 .tutorial-step-content {
   width: 100%;
   box-sizing: border-box;
+  min-height: 0;
   overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   flex: 1 1 auto;
   margin-bottom: 8px;
   animation: tutorialStepFade 0.2s ease-out;
@@ -1021,7 +1022,7 @@ body::before {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
-  padding: 8px 6px;
+  padding: 9px 8px;
   text-align: center;
   min-width: 0;
   box-sizing: border-box;
@@ -1060,6 +1061,8 @@ body::before {
 
 .hazard-control {
   font-size: 10px;
+  line-height: 1.25;
+  white-space: nowrap;
   color: #FFD166;
 }
 
@@ -1077,7 +1080,7 @@ body::before {
   gap: 8px;
   background: rgba(255, 255, 255, 0.06);
   border-radius: 8px;
-  padding: 6px 8px;
+  padding: 8px 10px;
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
@@ -1127,7 +1130,7 @@ body::before {
   gap: 6px;
   background: rgba(255, 255, 255, 0.06);
   border-radius: 8px;
-  padding: 6px;
+  padding: 8px 9px;
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
@@ -1189,6 +1192,53 @@ body::before {
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   width: 100%;
   box-sizing: border-box;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 360px) and (orientation: portrait), (orientation: landscape) and (max-height: 480px) {
+  .tutorial-card-box {
+    padding: 10px 12px;
+  }
+  .tutorial-hazards-grid,
+  .pickups-tutorial-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .hazard-card {
+    padding: 9px 10px;
+  }
+  .hazard-name {
+    margin-bottom: 4px;
+  }
+  .pickup-tut-card {
+    padding: 8px 10px;
+  }
+  .tutorial-progress-bar {
+    margin-bottom: 6px;
+  }
+}
+
+@media (max-width: 360px) and (orientation: portrait) {
+  #screen-title.modal-overlay {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    justify-items: stretch;
+    gap: 4px 8px;
+  }
+  #screen-title .game-title,
+  #screen-title .game-tagline,
+  #screen-title .game-pitch,
+  #screen-title .player-identity-bar,
+  #screen-title #btn-start,
+  #screen-title .content-warning {
+    grid-column: 1 / -1;
+  }
+  #screen-title .btn-secondary {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
 }
 
 .tutorial-nav-bar .btn-nav {
@@ -1215,10 +1265,97 @@ body::before {
   pointer-events: none;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 480px), (max-height: 650px) {
+  .modal-overlay {
+    justify-content: flex-start;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    padding-left: max(12px, env(safe-area-inset-left));
+  }
+  #screen-title .game-title {
+    font-size: clamp(34px, 9vw, 46px);
+  }
+  #screen-title .game-tagline {
+    margin-bottom: 12px;
+  }
+  #screen-title .game-pitch {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  #screen-title .player-identity-bar {
+    margin-bottom: 8px;
+  }
+  #screen-title .btn-primary {
+    min-height: 44px;
+    padding: 10px 20px;
+    margin: 3px 0;
+  }
+  #screen-title .btn-secondary {
+    min-height: 36px;
+    padding: 7px 16px;
+    margin: 2px 0;
+    font-size: 12px;
+  }
+  #screen-title .content-warning {
+    margin-top: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+  .hud-top-bar {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    gap: 5px;
+  }
+  .lives-container {
+    padding: 4px 7px;
+  }
+  .hud-lives {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  .hud-top-bar > .hud-stat-box:not(.lives-container) {
+    padding: 4px 6px;
+  }
+  .hud-day-badge {
+    font-size: 11px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .infinity-icon {
+    font-size: 14px;
+  }
+  .hud-action-btns {
+    gap: 4px;
+  }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+  .hud-route-container {
+    top: 50px;
+    left: 10px;
+    right: 10px;
+  }
+  .hud-secondary-bar {
+    top: 82px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+  }
+  .about-card-box,
+  .tutorial-card-box,
+  .scores-card-box,
+  .credits-card-box {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  }
+
   .tutorial-card-box {
     padding: 12px 14px;
-    max-height: 94vh;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
   }
   .tutorial-title {
     font-size: 18px;
@@ -1247,6 +1384,59 @@ body::before {
 /* ==========================================================================
    PLAYER PROFILE & SCORE HISTORY STYLES
    ========================================================================== */
+/* Let the tutorial use a landscape phone's full width without stretching gameplay. */
+@media (orientation: landscape) and (max-height: 480px) {
+  #app-viewport:has(#screen-how-to-play.active) {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  #app-viewport:has(#screen-how-to-play.active) #game-canvas {
+    visibility: hidden;
+  }
+
+  #screen-how-to-play {
+    justify-content: center;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    overflow: hidden;
+  }
+
+  .tutorial-card-box {
+    width: min(760px, 100%);
+    max-width: 100%;
+    max-height: calc(100dvh - 16px);
+    padding: 10px 16px;
+  }
+
+  .tutorial-step-content {
+    margin-bottom: 4px;
+  }
+
+  .tutorial-nav-bar {
+    padding-top: 6px;
+    margin-top: 4px;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 480px) {
+  .tutorial-hazards-grid,
+  .pickups-tutorial-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .hazard-card,
+  .pickup-tut-card {
+    padding: 10px 12px;
+  }
+}
+
 .player-identity-bar {
   display: flex;
   align-items: center;
@@ -1335,6 +1525,7 @@ body::before {
 .scores-card-box {
   max-width: 460px;
   max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
   padding: 20px;
   display: flex;
@@ -1448,6 +1639,7 @@ body::before {
   width: 100%;
   max-width: 490px;
   max-height: 92vh;
+  max-height: 92dvh;
   display: flex;
   flex-direction: column;
   padding: 20px 22px 16px;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>GHAR TAK (Loop Broken)</title>
   <meta name="description" content="A 2D Subway-Surfers-style endless runner where a college girl walks home through a crowded Indian street. Break the loop.">
   <link rel="stylesheet" href="style.css">
@@ -107,7 +107,7 @@
               <div class="guide-content">
                 <p>• <strong>✨ Courage Orb:</strong> Charges SPEAK UP</p>
                 <p>• <strong>📱 Friend Call:</strong> 5s Shield</p>
-                <p>• <strong>☕ Cutting Chai:</strong> +15% Confidence</p>
+                <p>• <strong>☕ Cutting Chai:</strong> Restores one heart</p>
                 <p>• <strong>🍶 Women's Horlicks:</strong> Speed x1.5 & Score x2</p>
               </div>
             </div>
@@ -162,18 +162,18 @@
                 <div class="hazard-badge">▲ JUMP</div>
                 <div class="hazard-icons">💧 🧱 🗑️</div>
                 <div class="hazard-name">Potholes, Bricks, Garbage</div>
-                <div class="hazard-control">Press <code>W</code> / <code>▲</code> Arrow / Touch <code>▲</code></div>
+                <div class="hazard-control">W / ↑ / Tap ▲</div>
               </div>
               <div class="hazard-card slide-card">
                 <div class="hazard-badge">▼ SLIDE</div>
                 <div class="hazard-icons">🚩 ⚡ 🏪</div>
                 <div class="hazard-name">Banners, Wires, Shop Awnings</div>
-                <div class="hazard-control">Press <code>S</code> / <code>▼</code> Arrow / Touch <code>▼</code></div>
+                <div class="hazard-control">S / ↓ / Tap ▼</div>
               </div>
             </div>
             <div class="tutorial-tips-box">
               <p>• <strong>Fast-fall:</strong> Press slide while jumping to land immediately back onto the road.</p>
-              <p>• <strong>Two-hit limit:</strong> The second hit ends the run. A Friend Call shield blocks hits for 5 seconds.</p>
+              <p>• <strong>Three hearts:</strong> Your third hit ends the run. A Friend Call shield blocks hits for 5 seconds.</p>
             </div>
           </div>
 
@@ -216,7 +216,7 @@
           <!-- Step 4: Pickups & Power-ups -->
           <div class="tutorial-step-content" id="tutorial-step-4" style="display: none;">
             <h3 class="step-subtitle">✨ Road Pickups & Boosts</h3>
-            <p class="step-desc">Pick up roadside items to restore Confidence, build Courage, or gain protection.</p>
+            <p class="step-desc">Pick up roadside items to restore a heart, build Courage, or gain protection.</p>
             <div class="pickups-tutorial-grid">
               <div class="pickup-tut-card">
                 <div class="pickup-tut-icon">✨</div>
@@ -229,7 +229,7 @@
                 <div class="pickup-tut-icon">☕</div>
                 <div>
                   <strong>Cutting Chai</strong>
-                  <p>Restores +15% Confidence health on sip.</p>
+                  <p>Restores one heart on sip, up to three.</p>
                 </div>
               </div>
               <div class="pickup-tut-card">
@@ -303,13 +303,9 @@
         
         <!-- Top HUD Row -->
         <div class="hud-top-bar">
-          <!-- Confidence Bar -->
-          <div class="hud-stat-box confidence-container">
-            <span class="hud-icon">❤️</span>
-            <div class="bar-track">
-              <div id="hud-confidence-fill" class="bar-fill"></div>
-            </div>
-            <span id="hud-confidence-text" class="hud-val-text">100%</span>
+          <!-- Three-life counter -->
+          <div class="hud-stat-box lives-container">
+            <span id="hud-lives" class="hud-lives" role="img" aria-label="3 of 3 lives">❤️ ❤️ ❤️</span>
           </div>
 
           <!-- Day Badge -->

@@ -53,8 +53,7 @@ window.GT_UI = (function() {
     };
 
     hudElements = {
-      confidenceFill: document.getElementById('hud-confidence-fill'),
-      confidenceText: document.getElementById('hud-confidence-text'),
+      lives: document.getElementById('hud-lives'),
       courageFill: document.getElementById('hud-courage-fill'),
       speakUpBtn: document.getElementById('hud-speak-up-btn'),
       dayCounter: document.getElementById('hud-day-counter'),
@@ -405,14 +404,12 @@ window.GT_UI = (function() {
   }
 
   function updateHUD(data) {
-    // Confidence bar
-    const confPct = Math.max(0, Math.min(100, data.confidence));
-    hudElements.confidenceFill.style.width = confPct + '%';
-    hudElements.confidenceText.textContent = Math.round(confPct) + '%';
-    if (confPct <= 30) {
-      hudElements.confidenceFill.style.backgroundColor = '#E63946';
-    } else {
-      hudElements.confidenceFill.style.backgroundColor = '#2A9D8F';
+    const maxLives = Math.max(1, Math.floor(data.maxLives || 3));
+    const lives = Math.max(0, Math.min(maxLives, Math.floor(data.lives || 0)));
+    const hearts = Array.from({ length: maxLives }, (_, index) => index < lives ? '❤️' : '🤍').join(' ');
+    if (hudElements.lives.textContent !== hearts) {
+      hudElements.lives.textContent = hearts;
+      hudElements.lives.setAttribute('aria-label', `${lives} of ${maxLives} lives remaining`);
     }
 
     // Courage meter & Speak Up button

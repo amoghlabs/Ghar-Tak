@@ -32,19 +32,15 @@ window.GT_CONFIG = {
   COLLISION_DEPTH_MAX: 0.98,
   COLLISION_HITBOX_RATIO: 0.65,
 
-  // Confidence (Health) System
-  MAX_CONFIDENCE: 100,
-  START_CONFIDENCE: 100,
-  MAX_RUN_HITS: 2,
-  DAMAGE_STREET_OBSTACLE: 50,
-  DAMAGE_PERSON_OBSTACLE: 50,
+  // Three-heart life system
+  MAX_LIVES: 3,
+  START_LIVES: 3,
   INVINCIBLE_DURATION: 1.5, // 1.5s invincibility after hit
-  REGEN_DELAY: 8.0,         // 8 seconds without hit to start regen
-  REGEN_RATE: 1.0,          // +1 confidence per second
-  LOW_CONFIDENCE_THRESHOLD: 30, // Vignette & heartbeat kick in below 30%
 
   // Pickups
-  CHAI_HEAL: 15,
+  CHAI_LIFE_RESTORE: 1,
+  NEAR_MISS_MIN_LANE_DISTANCE: 0.7,
+  NEAR_MISS_MAX_LANE_DISTANCE: 0.88,
   ORB_COURAGE_VALUE: 18,     // 6 orbs to fill 100% Courage
   FRIEND_CALL_SHIELD_TIME: 5.0, // 5s invulnerability shield
 
