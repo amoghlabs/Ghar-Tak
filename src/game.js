@@ -23,6 +23,7 @@ window.GT_GAME = (function() {
   let distance = 0;
   let speakUpsUsed = 0;
   let confidence = 100;
+  let hitsTaken = 0;
   let courage = 0;
   let timeSinceLastHit = 0;
   let isInvincibleCheat = false;
@@ -278,6 +279,7 @@ window.GT_GAME = (function() {
     distance = 0;
     speakUpsUsed = 0;
     confidence = window.GT_CONFIG.START_CONFIDENCE;
+    hitsTaken = 0;
     courage = 0;
     timeSinceLastHit = 0;
     routeElapsed = 0;
@@ -406,9 +408,10 @@ window.GT_GAME = (function() {
       if (window.GT_AUDIO) window.GT_AUDIO.toggleMute();
     }
 
-    // 2. Smooth lane tween (120ms)
+    // 2. Frame-rate independent lane easing
     const laneDiff = player.lane - player.currentLanePos;
-    player.currentLanePos += laneDiff * Math.min(1.0, dt / config.LANE_TWEEN_TIME);
+    const laneEase = 1 - Math.exp(-dt / Math.max(0.001, config.LANE_TWEEN_TIME));
+    player.currentLanePos += laneDiff * laneEase;
 
     // Compute player projected X, Y
     const proj = project(player.currentLanePos, 1.0);
@@ -558,7 +561,13 @@ window.GT_GAME = (function() {
     // Apply damage
     const isPerson = (ent.type === 'person');
     const damage = isPerson ? config.DAMAGE_PERSON_OBSTACLE : config.DAMAGE_STREET_OBSTACLE;
-    confidence = Math.max(0, confidence - damage);
+    hitsTaken++;
+    if (hitsTaken >= config.MAX_RUN_HITS) {
+      confidence = 0;
+    } else {
+      confidence = Math.max(0, confidence - damage);
+      window.GT_UI.showHint('ONE HIT LEFT', 2.5);
+    }
     timeSinceLastHit = 0;
     player.invincibleTimer = config.INVINCIBLE_DURATION;
 
@@ -576,7 +585,7 @@ window.GT_GAME = (function() {
     }
 
     // Check Game Over
-    if (confidence <= 0) {
+    if (hitsTaken >= config.MAX_RUN_HITS || confidence <= 0) {
       triggerGameOver();
     }
   }
@@ -734,7 +743,8 @@ window.GT_GAME = (function() {
         currentDay++;
         routeElapsed = 0;
         routeTotalTime = Math.max(config.ROUTE_LENGTH_MIN, config.ROUTE_LENGTH_DAY1 - (currentDay - 1) * 2.5);
-        currentSpeed = Math.min(config.MAX_SPEED, config.BASE_SPEED + (currentDay - 1) * config.SPEED_RAMP_PER_DAY);
+        const previousRoutePeak = Math.min(config.MAX_SPEED, currentSpeed + config.SPEED_RAMP_PER_ROUTE);
+        currentSpeed = Math.min(config.MAX_SPEED, previousRoutePeak + config.SPEED_RAMP_PER_DAY);
 
         // Audio crossfade & non-blocking slide-in Day banner
         if (window.GT_AUDIO) {
@@ -947,7 +957,11 @@ window.GT_GAME = (function() {
     // Update state
     if (gameState === 'playing') {
       // Calculate effective world speed with transition easing
-      effectiveSpeed = currentSpeed;
+      const routeProgress = Math.max(0, Math.min(1, routeElapsed / routeTotalTime));
+      effectiveSpeed = Math.min(
+        window.GT_CONFIG.MAX_SPEED,
+        currentSpeed + window.GT_CONFIG.SPEED_RAMP_PER_ROUTE * routeProgress
+      );
       if (transitionState === 'ARRIVE' || transitionState === 'HANDOVER') {
         effectiveSpeed *= window.GT_CONFIG.TRANSITION.ARRIVE_SPEED_MULT;
       } else if (transitionState === 'SETTLE') {
@@ -1013,13 +1027,13 @@ window.GT_GAME = (function() {
     }
 
     // Render Everything
-    render();
+    render(rawDt);
 
     requestAnimationFrame(gameLoop);
   }
 
   // --- RENDER PASS ---
-  function render() {
+  function render(rawDt) {
     const config = window.GT_CONFIG;
     const w = config.CANVAS_WIDTH;
     const h = config.CANVAS_HEIGHT;
@@ -1041,7 +1055,7 @@ window.GT_GAME = (function() {
     window.GT_SPRITES.drawSky(ctx, w, h, config.HORIZON_Y, dayTheme, routeElapsed / routeTotalTime);
 
     // 3. Draw Road & Perspective Curbs
-    const scrollOffset = animTime * currentSpeed * 8;
+    const scrollOffset = animTime * effectiveSpeed * 8;
     window.GT_SPRITES.drawRoad(ctx, config, scrollOffset, dayTheme);
 
     // 4. Draw Roadside shop boards & streetlights
@@ -1106,7 +1120,7 @@ window.GT_GAME = (function() {
 
     // 6. Speak Up Shockwave Effect
     if (shockwave.active) {
-      shockwave.radius += 500 * (1 / 60);
+      shockwave.radius += 500 * rawDt;
       shockwave.alpha = Math.max(0, 1 - (shockwave.radius / shockwave.maxRadius));
       window.GT_SPRITES.drawSpeakUpWave(ctx, shockwave.x, shockwave.y, shockwave.radius, shockwave.alpha);
       if (shockwave.radius >= shockwave.maxRadius) {
@@ -1117,8 +1131,8 @@ window.GT_GAME = (function() {
     // 7. Near Miss Popups
     for (let nm = nearMissList.length - 1; nm >= 0; nm--) {
       const item = nearMissList[nm];
-      item.y -= 1.2;
-      item.alpha -= 0.02;
+      item.y -= 72 * rawDt;
+      item.alpha -= 1.2 * rawDt;
       window.GT_SPRITES.drawNearMissText(ctx, item.x, item.y, item.alpha);
       if (item.alpha <= 0) nearMissList.splice(nm, 1);
     }

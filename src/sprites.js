@@ -483,16 +483,75 @@ window.GT_SPRITES = (function() {
     switch(obs.subType) {
       // JUMPABLE LOW OBSTACLES:
       case 'puddle':
-        // Muddy street water puddle with ripples
-        ctx.fillStyle = "rgba(42, 60, 80, 0.75)";
+        // Broken road edge with standing rainwater in the pothole
+        ctx.fillStyle = "rgba(28, 31, 36, 0.48)";
         ctx.beginPath();
-        ctx.ellipse(0, 0, 48, 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(1, 2, 51, 19, -0.05, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "rgba(180, 210, 235, 0.6)";
-        ctx.lineWidth = 2;
+
         ctx.beginPath();
-        ctx.ellipse(4, -2, 28, 9, 0, 0, Math.PI * 2);
+        ctx.moveTo(-43, -1);
+        ctx.lineTo(-36, -10);
+        ctx.lineTo(-23, -8);
+        ctx.lineTo(-16, -15);
+        ctx.lineTo(-4, -12);
+        ctx.lineTo(5, -17);
+        ctx.lineTo(18, -12);
+        ctx.lineTo(31, -14);
+        ctx.lineTo(42, -5);
+        ctx.lineTo(39, 5);
+        ctx.lineTo(29, 10);
+        ctx.lineTo(12, 9);
+        ctx.lineTo(1, 15);
+        ctx.lineTo(-16, 11);
+        ctx.lineTo(-31, 13);
+        ctx.lineTo(-42, 6);
+        ctx.closePath();
+        ctx.fillStyle = "#34383d";
+        ctx.fill();
+        ctx.strokeStyle = "#171a1e";
+        ctx.lineWidth = 2;
         ctx.stroke();
+
+        const water = ctx.createRadialGradient(-8, -8, 2, 0, 0, 43);
+        water.addColorStop(0, "rgba(84, 111, 128, 0.88)");
+        water.addColorStop(0.65, "rgba(39, 64, 79, 0.92)");
+        water.addColorStop(1, "rgba(20, 32, 42, 0.96)");
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 37, 11, -0.04, 0, Math.PI * 2);
+        ctx.fillStyle = water;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(12, 19, 25, 0.8)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Water glints and broken asphalt cracks
+        ctx.strokeStyle = "rgba(198, 220, 229, 0.68)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(-7, -2, 19, 4, -0.08, Math.PI * 1.08, Math.PI * 1.82);
+        ctx.moveTo(8, 3);
+        ctx.quadraticCurveTo(18, 1, 27, 3);
+        ctx.stroke();
+        ctx.strokeStyle = "#56595b";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-43, -1);
+        ctx.lineTo(-50, -5);
+        ctx.lineTo(-53, -10);
+        ctx.moveTo(39, 4);
+        ctx.lineTo(47, 8);
+        ctx.lineTo(52, 7);
+        ctx.moveTo(-27, 11);
+        ctx.lineTo(-33, 16);
+        ctx.moveTo(22, -12);
+        ctx.lineTo(27, -18);
+        ctx.stroke();
+        ctx.fillStyle = "#77736b";
+        ctx.beginPath();
+        ctx.ellipse(-47, 12, 3, 1.6, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(46, -11, 2.5, 1.4, -0.3, 0, Math.PI * 2);
+        ctx.fill();
         break;
 
       case 'garbage':
@@ -510,13 +569,43 @@ window.GT_SPRITES = (function() {
         break;
 
       case 'bricks':
-        // Stack of red Indian construction bricks
-        ctx.fillStyle = "#B23A22";
-        roundRect(ctx, -26, -12, 52, 14, 2, true, false);
-        ctx.fillStyle = "#8C2713";
-        roundRect(ctx, -20, -24, 40, 13, 2, true, false);
-        ctx.fillStyle = "#C84B31";
-        roundRect(ctx, -14, -34, 28, 11, 2, true, false);
+        // Low, uneven pile of chipped construction bricks with exposed mortar
+        ctx.fillStyle = "rgba(25, 20, 18, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 31, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#4b3b32";
+        roundRect(ctx, -27, -11, 54, 13, 2, true, false);
+
+        const bricks = [
+          [-25, -13, 23, 11, "#a8432e"], [0, -14, 25, 12, "#b64c34"],
+          [-17, -25, 24, 11, "#933b2b"], [9, -26, 18, 11, "#bc5738"],
+          [-7, -36, 23, 10, "#a44831"]
+        ];
+        for (const [x, y, w, h, color] of bricks) {
+          ctx.fillStyle = "#632c23";
+          roundRect(ctx, x + 1, y + 2, w, h, 2, true, false);
+          ctx.fillStyle = color;
+          roundRect(ctx, x, y, w, h, 2, true, false);
+          ctx.strokeStyle = "rgba(242, 154, 112, 0.55)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + 3, y + 2);
+          ctx.lineTo(x + w - 4, y + 2);
+          ctx.stroke();
+        }
+        // Chips and mortar dust at the foot of the pile
+        ctx.fillStyle = "#c47a55";
+        ctx.beginPath();
+        ctx.moveTo(-30, -5); ctx.lineTo(-25, -9); ctx.lineTo(-22, -4); ctx.closePath();
+        ctx.moveTo(22, -4); ctx.lineTo(28, -8); ctx.lineTo(31, -3); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#733226";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-2, -34); ctx.lineTo(1, -30); ctx.lineTo(-1, -27);
+        ctx.moveTo(17, -24); ctx.lineTo(14, -20);
+        ctx.stroke();
         break;
 
       // SLIDABLE HIGH OBSTACLES:
@@ -1616,6 +1705,151 @@ window.GT_SPRITES = (function() {
     ctx.restore();
   }
 
+  function drawGossipAunty(ctx, centerX, walkBob, animTime, variant, isSilenced) {
+    const faceDirection = variant === 0 ? 1 : -1;
+    const sari = variant === 0 ? "#9b287b" : "#d77a18";
+    const pallu = variant === 0 ? "#e34c91" : "#f0c64b";
+    const blouse = variant === 0 ? "#53204f" : "#8b3e16";
+    const skin = variant === 0 ? "#c9825d" : "#e0a06d";
+    const bob = walkBob * (variant === 0 ? 1 : -1);
+    const lean = isSilenced ? -faceDirection * 0.14 : faceDirection * 0.1;
+    const whisper = Math.sin(animTime * 7 + variant) * 1.5;
+
+    ctx.save();
+    ctx.translate(centerX, 0);
+    ctx.rotate(lean);
+
+    // Rounded sari silhouette and blouse
+    ctx.fillStyle = sari;
+    ctx.beginPath();
+    ctx.moveTo(-12, -58 + bob);
+    ctx.quadraticCurveTo(0, -62 + bob, 12, -57 + bob);
+    ctx.lineTo(15, -5);
+    ctx.quadraticCurveTo(0, 1, -15, -5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = blouse;
+    roundRect(ctx, -13, -60 + bob, 26, 19, 7, true, false);
+
+    // Arms, bangles, and a hand near the mouth while they whisper
+    ctx.strokeStyle = skin;
+    ctx.lineCap = "round";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    if (isSilenced) {
+      ctx.moveTo(-10, -48 + bob); ctx.lineTo(-21, -35 + bob);
+      ctx.moveTo(10, -48 + bob); ctx.lineTo(21, -35 + bob);
+    } else if (variant === 0) {
+      ctx.moveTo(10, -49 + bob); ctx.lineTo(17, -57 + bob); ctx.lineTo(11 + whisper, -66 + bob);
+      ctx.moveTo(-10, -48 + bob); ctx.lineTo(-16, -29 + bob); ctx.lineTo(-9, -24 + bob);
+    } else {
+      ctx.moveTo(-10, -49 + bob); ctx.lineTo(-17, -57 + bob); ctx.lineTo(-11 - whisper, -66 + bob);
+      ctx.moveTo(10, -48 + bob); ctx.lineTo(16, -29 + bob); ctx.lineTo(9, -24 + bob);
+    }
+    ctx.stroke();
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = "#f5c15c";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (variant === 0) {
+      ctx.arc(14, -49 + bob, 5, 0.2, 1.3);
+      ctx.arc(-14, -33 + bob, 5, 0.1, 1.4);
+    } else {
+      ctx.arc(-14, -49 + bob, 5, 1.8, 2.9);
+      ctx.arc(14, -33 + bob, 5, 1.7, 3.0);
+    }
+    ctx.stroke();
+
+    // Contrasting pallu, gold border, and sari pleats
+    ctx.fillStyle = pallu;
+    ctx.beginPath();
+    if (variant === 0) {
+      ctx.moveTo(-11, -58 + bob); ctx.quadraticCurveTo(1, -51 + bob, 12, -44 + bob);
+      ctx.lineTo(9, -14); ctx.lineTo(3, -13); ctx.lineTo(5, -43 + bob);
+    } else {
+      ctx.moveTo(11, -58 + bob); ctx.quadraticCurveTo(-1, -51 + bob, -12, -44 + bob);
+      ctx.lineTo(-9, -14); ctx.lineTo(-3, -13); ctx.lineTo(-5, -43 + bob);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#f5d47a";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 220, 145, 0.7)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-6, -34); ctx.lineTo(-7, -8);
+    ctx.moveTo(0, -35); ctx.lineTo(0, -7);
+    ctx.moveTo(6, -34); ctx.lineTo(7, -8);
+    ctx.stroke();
+    ctx.strokeStyle = "#f5d47a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-14, -7); ctx.quadraticCurveTo(0, -3, 14, -7);
+    ctx.stroke();
+
+    // Neck, hair bun, face, and expressive features
+    ctx.fillStyle = skin;
+    roundRect(ctx, -4, -65 + bob, 8, 12, 3, true, false);
+    ctx.fillStyle = "#28202a";
+    ctx.beginPath();
+    ctx.arc(-faceDirection * 9, -75 + bob, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(0, -70 + bob, 11, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#28202a";
+    ctx.beginPath();
+    ctx.moveTo(-11, -71 + bob);
+    ctx.quadraticCurveTo(-10, -86 + bob, 1, -84 + bob);
+    ctx.quadraticCurveTo(11, -83 + bob, 11, -74 + bob);
+    ctx.quadraticCurveTo(4, -78 + bob, -2, -79 + bob);
+    ctx.quadraticCurveTo(-6, -73 + bob, -11, -71 + bob);
+    ctx.fill();
+    ctx.strokeStyle = "#3a2830";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-5, -72 + bob); ctx.lineTo(-2, -73 + bob);
+    ctx.moveTo(3, -73 + bob); ctx.lineTo(6, -72 + bob);
+    ctx.stroke();
+    ctx.fillStyle = "#fff5e8";
+    ctx.beginPath();
+    ctx.ellipse(-3, -69 + bob, 2.4, 1.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(5, -69 + bob, 2.4, 1.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#30202a";
+    ctx.beginPath();
+    ctx.arc(-3 + faceDirection * 0.8, -69 + bob, 1.2, 0, Math.PI * 2);
+    ctx.arc(5 + faceDirection * 0.8, -69 + bob, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#39232a";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-6, -73 + bob); ctx.lineTo(-1, -74 + bob);
+    ctx.moveTo(2, -74 + bob); ctx.lineTo(7, -73 + bob);
+    ctx.stroke();
+    ctx.fillStyle = "#b7253a";
+    ctx.beginPath();
+    ctx.arc(1, -65 + bob, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#6a3438";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    if (isSilenced) {
+      ctx.ellipse(1, -61 + bob, 2.5, 3.2, 0, 0, Math.PI * 2);
+    } else {
+      ctx.moveTo(-2, -61 + bob); ctx.quadraticCurveTo(1, -59 + bob, 4, -61 + bob);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "#f2c36b";
+    ctx.beginPath();
+    ctx.arc(-11, -67 + bob, 2, 0, Math.PI * 2);
+    ctx.arc(11, -67 + bob, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // --- 5. THE FOUR PERSON-OBSTACLES DRAWING ---
   function drawPersonObstacle(ctx, npc, scale, animTime) {
     ctx.save();
@@ -1636,64 +1870,9 @@ window.GT_SPRITES = (function() {
         break;
 
       case 'aunties':
-        // 2. THE GOSSIP AUNTIES (Two aunties huddling)
-        // Aunty 1 (Left - Magenta Saree)
-        ctx.save();
-        ctx.translate(-16, 0);
-        ctx.fillStyle = "#7209B7"; // Saree pleats
-        roundRect(ctx, -16, -58 + walkBob, 32, 60, 8, true, false);
-        ctx.fillStyle = "#F72585"; // Saree Pallu
-        ctx.beginPath();
-        ctx.moveTo(-16, -58 + walkBob);
-        ctx.lineTo(16, -40 + walkBob);
-        ctx.lineTo(14, -10);
-        ctx.lineTo(-14, -10);
-        ctx.closePath();
-        ctx.fill();
-        // Head with bindi
-        ctx.fillStyle = "#DDBEA9";
-        ctx.beginPath();
-        ctx.arc(0, -68 + walkBob, 12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#1E1E24"; // Hair bun
-        ctx.beginPath();
-        ctx.arc(0, -71 + walkBob, 13, 0, Math.PI * 2);
-        ctx.arc(-8, -74 + walkBob, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#D90429"; // Red bindi
-        ctx.beginPath();
-        ctx.arc(3, -68 + walkBob, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Aunty 2 (Right - Yellow & Gold Saree)
-        ctx.save();
-        ctx.translate(16, 0);
-        ctx.fillStyle = "#F77F00";
-        roundRect(ctx, -16, -58 - walkBob, 32, 60, 8, true, false);
-        ctx.fillStyle = "#FCBF49";
-        ctx.beginPath();
-        ctx.moveTo(16, -58 - walkBob);
-        ctx.lineTo(-16, -40 - walkBob);
-        ctx.lineTo(-14, -10);
-        ctx.lineTo(14, -10);
-        ctx.closePath();
-        ctx.fill();
-        // Head
-        ctx.fillStyle = "#DDBEA9";
-        ctx.beginPath();
-        ctx.arc(0, -68 - walkBob, 12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#1E1E24";
-        ctx.beginPath();
-        ctx.arc(0, -71 - walkBob, 13, 0, Math.PI * 2);
-        ctx.arc(8, -74 - walkBob, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#D90429";
-        ctx.beginPath();
-        ctx.arc(-3, -68 - walkBob, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        // Two expressive neighbors leaning together to gossip
+        drawGossipAunty(ctx, -16, walkBob, animTime, 0, isSilenced);
+        drawGossipAunty(ctx, 16, walkBob, animTime, 1, isSilenced);
 
         // Whispering heads animation or tell "..."
         if (npc.whisperTimer !== undefined && npc.whisperTimer < 1.0) {
@@ -1718,6 +1897,20 @@ window.GT_SPRITES = (function() {
         // Big Saree + flowing red/orange dupatta swept across lane
         ctx.fillStyle = "#1D3557"; // Blouse/Saree
         roundRect(ctx, -18, -62 + walkBob, 36, 62, 8, true, false);
+        ctx.strokeStyle = "#d6ae58";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-14, -7); ctx.lineTo(-11, -56 + walkBob);
+        ctx.moveTo(14, -7); ctx.lineTo(11, -56 + walkBob);
+        ctx.moveTo(-17, -8); ctx.quadraticCurveTo(0, -3, 17, -8);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(190, 209, 230, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-6, -48 + walkBob); ctx.lineTo(-7, -13);
+        ctx.moveTo(0, -47 + walkBob); ctx.lineTo(0, -11);
+        ctx.moveTo(6, -48 + walkBob); ctx.lineTo(7, -13);
+        ctx.stroke();
 
         // Stern hands on hips pose
         ctx.fillStyle = "#E0A96D";
@@ -1745,22 +1938,58 @@ window.GT_SPRITES = (function() {
         ctx.closePath();
         ctx.fill();
 
+        // Hair bun behind a readable, expressive face
+        ctx.fillStyle = "#2B2D42";
+        ctx.beginPath();
+        ctx.arc(-10, -73 + walkBob, 6, 0, Math.PI * 2);
+        ctx.fill();
         // Head
         ctx.fillStyle = "#E0A96D";
         ctx.beginPath();
-        ctx.arc(0, -72 + walkBob, 13, 0, Math.PI * 2);
+        ctx.ellipse(0, -72 + walkBob, 12, 14, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Hair & stern frown
+        // Hairline, eyebrows, narrowed eyes, nose, and stern frown
         ctx.fillStyle = "#2B2D42";
         ctx.beginPath();
-        ctx.arc(0, -75 + walkBob, 14, 0, Math.PI * 2);
+        ctx.moveTo(-12, -72 + walkBob);
+        ctx.quadraticCurveTo(-13, -88 + walkBob, 0, -87 + walkBob);
+        ctx.quadraticCurveTo(13, -87 + walkBob, 12, -74 + walkBob);
+        ctx.quadraticCurveTo(4, -79 + walkBob, -2, -81 + walkBob);
+        ctx.quadraticCurveTo(-6, -75 + walkBob, -12, -72 + walkBob);
         ctx.fill();
+        ctx.strokeStyle = "#412b2a";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-7, -73 + walkBob); ctx.lineTo(-2, -71 + walkBob);
+        ctx.moveTo(2, -71 + walkBob); ctx.lineTo(7, -73 + walkBob);
+        ctx.stroke();
+        ctx.fillStyle = "#fff1df";
+        ctx.beginPath();
+        ctx.ellipse(-4, -69 + walkBob, 2.2, 1.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(4, -69 + walkBob, 2.2, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#30202a";
+        ctx.beginPath();
+        ctx.arc(-4, -69 + walkBob, 1.1, 0, Math.PI * 2);
+        ctx.arc(4, -69 + walkBob, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#704a3e";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -68 + walkBob); ctx.lineTo(-1, -64 + walkBob);
+        ctx.moveTo(-4, -60 + walkBob); ctx.quadraticCurveTo(0, -62 + walkBob, 4, -60 + walkBob);
+        ctx.stroke();
 
         // Red bindi
         ctx.fillStyle = "#D90429";
         ctx.beginPath();
         ctx.arc(0, -73 + walkBob, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f4c267";
+        ctx.beginPath();
+        ctx.arc(-12, -68 + walkBob, 2, 0, Math.PI * 2);
+        ctx.arc(12, -68 + walkBob, 2, 0, Math.PI * 2);
         ctx.fill();
         break;
     }

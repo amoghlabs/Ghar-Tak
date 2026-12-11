@@ -20,7 +20,7 @@ window.GT_CONFIG = {
   PERSPECTIVE_EXPONENT: 1.4, // t^1.4 for pseudo-3D compression
 
   // Player Movement & Physics
-  LANE_TWEEN_TIME: 0.12,  // 120 ms lane change
+  LANE_TWEEN_TIME: 0.06,  // Lane-change easing time constant
   JUMP_DURATION: 0.60,    // 0.6s total jump time
   JUMP_HEIGHT: 120,       // Max jump height in pixels
   SLIDE_DURATION: 0.50,   // 0.5s slide time
@@ -35,8 +35,9 @@ window.GT_CONFIG = {
   // Confidence (Health) System
   MAX_CONFIDENCE: 100,
   START_CONFIDENCE: 100,
-  DAMAGE_STREET_OBSTACLE: 10,
-  DAMAGE_PERSON_OBSTACLE: 20,
+  MAX_RUN_HITS: 2,
+  DAMAGE_STREET_OBSTACLE: 50,
+  DAMAGE_PERSON_OBSTACLE: 50,
   INVINCIBLE_DURATION: 1.5, // 1.5s invincibility after hit
   REGEN_DELAY: 8.0,         // 8 seconds without hit to start regen
   REGEN_RATE: 1.0,          // +1 confidence per second
@@ -68,6 +69,7 @@ window.GT_CONFIG = {
   // Speed and Difficulty Ramp
   BASE_SPEED: 0.42,         // Speed in depth units per second (Day 1)
   SPEED_RAMP_PER_DAY: 0.06,  // Additional speed per Day
+  SPEED_RAMP_PER_ROUTE: 0.08, // Gradual increase from route start to finish
   MAX_SPEED: 0.78,          // Maximum speed cap
   ROUTE_LENGTH_DAY1: 42.0,  // ~42 seconds route length on Day 1
   ROUTE_LENGTH_MIN: 34.0,   // Minimum duration for higher days

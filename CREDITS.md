@@ -10,9 +10,9 @@ Created for the game jam theme: **LOOP**
 
 | Asset | Details | Licence |
 |---|---|---|
-| Game Engine | 100% original Vanilla JavaScript (ES5/ES6) + HTML5 Canvas 2D API. No external game framework used. | Original work — All rights reserved by the development team. |
-| Web Audio Engine | Procedural SFX, music step sequencer, and 3D stereo panning built entirely on the native Web Audio API. | Original work — No third-party audio library used. |
-| Voice & Dialogue System | Character dialogue delivered via native Web Speech API (SpeechSynthesis) using system-installed voices. Falls back to procedural blip-talk tones. | Web Speech API — W3C Community Specification. System voices are provided by the user's OS and browser; no third-party voice assets bundled. |
+| Game Engine | JavaScript and the HTML Canvas 2D API. No game framework is used. | Original work — All rights reserved by the development team. |
+| Web Audio | Music and sound effects use the browser's Web Audio API. | Original work — No third-party audio library used. |
+| Voice & Dialogue | Spoken through the browser's built-in Speech Synthesis voices, with synthesized tones as a fallback. No voice recordings are bundled. | Web Speech API — W3C Community Specification. |
 
 ---
 
@@ -20,9 +20,9 @@ Created for the game jam theme: **LOOP**
 
 | Asset | Details | Licence |
 |---|---|---|
-| All Sprites & Characters | Every character, obstacle, environment element, pickup icon, and VFX is drawn procedurally at runtime using the HTML5 Canvas 2D drawing API. No external image files are loaded or bundled. | Original work — All rights reserved by the development team. |
-| UI Icons (Emoji) | Inline Unicode emoji characters used in HUD labels and tutorial illustrations. Rendered by the user's OS emoji font. | Unicode Standard — Open standard. Specific emoji artwork rendered by the OS/browser font (Noto Emoji, Apple Color Emoji, Segoe UI Emoji, etc.). No custom emoji images bundled. |
-| Background / Environment Art | Indian street skyline, road, shop signs, streetlights, and scrolling props are drawn procedurally. All text in shop signs is fictional Hinglish. | Original work — All rights reserved by the development team. |
+| Sprites & Characters | Characters, obstacles, pickups, and effects are drawn in Canvas. No external image files are used. | Original work — All rights reserved by the development team. |
+| UI Icons | Unicode emoji rendered by the user's OS or browser. No custom emoji images are bundled. | Unicode Standard. Emoji artwork is provided by the OS/browser font. |
+| Background / Environment Art | The street, shops, lights, and roadside props are drawn in Canvas. Shop signs use fictional Hinglish. | Original work — All rights reserved by the development team. |
 
 ---
 
@@ -30,8 +30,8 @@ Created for the game jam theme: **LOOP**
 
 | Asset | Details | Licence |
 |---|---|---|
-| UI & Body Font | System font stack: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`. No external font files loaded. | System fonts — Each font is owned by its respective vendor (Apple, Microsoft, Google, etc.) and is pre-installed on the user's device. No licencing required for use via CSS system font stack. |
-| Canvas Text Rendering | In-game labels, subtitles, score display, and dialogue text use `ctx.font` with the same system font stack rendered directly onto the Canvas. | Same as above — No external font files. |
+| UI & Body Font | System font stack. No external font files are loaded. | System fonts provided by the user's device. |
+| Canvas Text | In-game labels, scores, and dialogue use the system font stack on Canvas. | No external font files. |
 
 ---
 
@@ -39,10 +39,10 @@ Created for the game jam theme: **LOOP**
 
 | Asset | Details | Licence |
 |---|---|---|
-| Music | Procedurally generated adaptive soundtrack using a step sequencer built on the Web Audio API. Adapts tempo and instrumentation based on game state (day/night, high danger, Speak Up). | Original work — All rights reserved by the development team. |
-| Sound Effects | All SFX (footsteps, heartbeat, coin collect, shockwave, coin blips, jump, slide, crash, danger pulse) are synthesised at runtime using oscillators and noise generators via the Web Audio API. | Original work — No external SFX library used. |
-| Dialogue Voice Lines | Character dialogues are spoken via the browser's built-in SpeechSynthesis API. The voice is determined by the language/pitch preset and the system voices installed on the player's device. No audio clips are bundled. | Web Speech API — W3C Community Specification. System voices are the user's property. |
-| `assets/audio/` directory | Reserved for optional drop-in `.mp3` replacements. No audio files are currently bundled. The directory contains only a `README.md` placeholder. | N/A — No bundled audio files. |
+| Music | A Web Audio step sequencer creates the music in the browser. Tempo and instruments change with the game. | Original work — All rights reserved by the development team. |
+| Sound Effects | Footsteps, heartbeat, pickups, jumps, slides, and impacts are synthesized in the browser with Web Audio. | Original work — No external SFX library used. |
+| Dialogue Voice Lines | Spoken through the browser's Speech Synthesis voices. No audio clips are bundled. | Web Speech API — W3C Community Specification. |
+| `assets/audio/` directory | Reserved for optional `.mp3` replacements. It currently contains a README placeholder only. | N/A — No bundled audio files. |
 
 ---
 
@@ -50,8 +50,8 @@ Created for the game jam theme: **LOOP**
 
 | Asset | Details | Licence |
 |---|---|---|
-| Third-party JavaScript libraries | None. The game uses zero external JS dependencies, CDN links, npm packages, or frameworks. | N/A |
-| Build Tools | Packaged using a custom Python script (`tools/make-zip.py`). Verification via `tools/verify-package.py`. No bundler (Webpack, Vite, etc.) used. | Python Standard Library — PSF License. No third-party Python packages used. |
+| Third-party JavaScript libraries | None. The game uses no external JS dependencies or CDN links. | N/A |
+| Build Tools | `tools/make-zip.py` packages the game. `tools/verify-package.py` checks the package. | Python Standard Library — PSF License. |
 
 ---
 
@@ -71,6 +71,4 @@ Created for the game jam theme: **LOOP**
 
 ---
 
-> **Attribution Completeness Note:**  
-> All art, audio, and code in GHAR TAK is 100% procedurally generated or original work.  
-> No external libraries, CDN resources, or third-party assets (images, audio clips, fonts, or icons) are bundled.
+> The game includes no third-party image files, audio clips, or JavaScript libraries. Music and sound effects are created by the game in the browser.
