@@ -73,5 +73,4 @@ Created for the game jam theme: **LOOP**
 
 > **Attribution Completeness Note:**  
 > All art, audio, and code in GHAR TAK is 100% procedurally generated or original work.  
-> No external libraries, CDN resources, or third-party assets (images, audio clips, fonts, or icons) are bundled.  
-> The `TODO` entries above require the developer/team name to be filled in before public release.
+> No external libraries, CDN resources, or third-party assets (images, audio clips, fonts, or icons) are bundled.
